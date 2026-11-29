@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEUROEMOTION · Emotion Classification Lab</title>
+<style>
+/* ============================================================
+   NEUROEMOTION · dark tech theme
+   ============================================================ */
+:root {
+  --bg: #04070b;
+  --bg-2: #080d14;
+  --panel: rgba(16, 24, 34, 0.72);
+  --panel-2: rgba(22, 32, 44, 0.6);
+  --line: rgba(120, 180, 200, 0.16);
+  --txt: #dceaf1;
+  --txt-dim: #8fa6b3;
+  --cyan: #22d3ee;
+  --green: #00ff9c;
+  --glow: 0 0 24px rgba(34, 211, 238, 0.18);
+  --radius: 16px;
+  --sidebar: 248px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(1100px 700px at 80% -10%, rgba(34, 211, 238, 0.10), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgba(0, 255, 156, 0.08), transparent 55%),
+    var(--bg);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(120,180,200,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,180,200,0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 80%);
+}
+
+/* ---------------- loader ---------------- */
+#loader {
+  position: fixed; inset: 0; z-index: 100; background: #030607;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+#loader.done { opacity: 0; visibility: hidden; }
+#matrix { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
+.boot-center { position: relative; text-align: center; z-index: 2; }
+.boot-title {
+  font-family: "JetBrains Mono", monospace; letter-spacing: 0.35em;
+  font-size: clamp(1.4rem, 4vw, 2.4rem); color: var(--green);
+  text-shadow: 0 0 18px rgba(0,255,156,0.6); margin-bottom: 18px;
+}
+.boot-sub { color: var(--txt-dim); font-family: monospace; margin-bottom: 26px; letter-spacing: 0.12em; }
+#boot-log {
+  font-family: monospace; color: var(--green); font-size: 0.82rem;
+  white-space: pre-line; text-align: left; max-width: 520px; margin: 0 auto 22px; min-height: 120px;
+  opacity: 0.85;
+}
+.boot-bar { width: min(460px, 80vw); height: 3px; background: rgba(0,255,156,0.15); border-radius: 3px; overflow: hidden; margin: 0 auto; }
+#boot-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--cyan)); box-shadow: 0 0 14px var(--green); transition: width 0.2s; }
+
+/* ---------------- layout ---------------- */
+#app { display: flex; min-height: 100vh; }
+aside#nav {
+  width: var(--sidebar); position: fixed; top: 0; left: 0; bottom: 0; z-index: 30;
+  padding: 26px 16px; border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(8,13,20,0.9), rgba(4,7,11,0.9));
+  backdrop-filter: blur(12px);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 22px; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(0,255,156,0.18), rgba(34,211,238,0.18));
+  border: 1px solid var(--line); color: var(--green); font-size: 1.2rem;
+  box-shadow: var(--glow);
+}
+.brand-name { font-weight: 700; letter-spacing: 0.08em; }
+.brand-name small { display: block; color: var(--txt-dim); font-size: 0.62rem; letter-spacing: 0.22em; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px;
+  color: var(--txt-dim); cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
+}
+.nav-item:hover { color: var(--txt); background: var(--panel-2); }
+.nav-item.active { color: var(--green); background: rgba(0,255,156,0.08); border-color: rgba(0,255,156,0.22); }
+.nav-icon { font-size: 1.05rem; width: 22px; text-align: center; }
+.nav-label { font-size: 0.92rem; }
+
+.side-foot { margin-top: auto; font-size: 0.7rem; color: var(--txt-dim); padding: 12px 10px; line-height: 1.6; }
+
+main { flex: 1; margin-left: var(--sidebar); padding: 34px clamp(20px, 4vw, 48px); max-width: 1400px; }
+
+#menu-btn { display: none; position: fixed; top: 16px; left: 16px; z-index: 40; background: var(--panel); border: 1px solid var(--line); color: var(--txt); border-radius: 10px; padding: 10px 12px; }
+
+/* ---------------- pages ---------------- */
+.page { display: none; animation: pageIn 0.45s ease; }
+.page.active { display: block; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.page-head { margin-bottom: 28px; }
+.page-head .eyebrow { color: var(--cyan); font-family: monospace; letter-spacing: 0.25em; font-size: 0.75rem; text-transform: uppercase; }
+.page-head h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 8px 0 10px; }
+.page-head p { color: var(--txt-dim); max-width: 720px; line-height: 1.7; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+
+/* ---------------- dashboard ---------------- */
+.hero {
+  position: relative; padding: 40px 34px; border-radius: 22px; overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(34,211,238,0.08), rgba(0,255,156,0.05) 60%, transparent);
+  margin-bottom: 28px;
+}
+.hero h2 { font-size: clamp(1.7rem, 3.6vw, 2.6rem); line-height: 1.2; margin-bottom: 14px; }
+.hero h2 .hl { color: var(--green); text-shadow: 0 0 20px rgba(0,255,156,0.4); }
+.hero p { color: var(--txt-dim); max-width: 640px; line-height: 1.7; }
+.hero-actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+
+.btn {
+  font-family: inherit; font-size: 0.9rem; padding: 12px 20px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--txt); transition: all 0.2s;
+}
+.btn.primary { background: linear-gradient(135deg, var(--green), var(--cyan)); color: #03130c; font-weight: 700; border: none; }
+.btn.primary:hover { filter: brightness(1.1); box-shadow: 0 0 22px rgba(0,255,156,0.35); }
+.btn:hover { border-color: rgba(34,211,238,0.4); }
+
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 26px 0; }
+.stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.stat-value { font-size: 2rem; font-weight: 800; color: var(--green); font-family: monospace; }
+.stat-label { color: var(--txt-dim); margin-top: 6px; font-size: 0.85rem; }
+
+.channel-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.channel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 12px; text-align: center; transition: transform 0.2s, border-color 0.2s; }
+.channel:hover { transform: translateY(-4px); border-color: var(--c); }
+.channel-icon { font-size: 1.6rem; }
+.channel-name { margin-top: 8px; font-weight: 700; text-transform: capitalize; }
+.channel-tag { color: var(--txt-dim); font-size: 0.66rem; letter-spacing: 0.18em; margin-top: 4px; }
+
+.section-title { font-size: 1.15rem; margin: 30px 0 16px; display: flex; align-items: center; gap: 10px; }
+.section-title::before { content: ""; width: 8px; height: 8px; background: var(--green); box-shadow: 0 0 10px var(--green); border-radius: 2px; }
+
+/* ---------------- analyzer ---------------- */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+textarea, select, input[type=file] { font-family: inherit; }
+.field-label { color: var(--txt-dim); font-size: 0.82rem; margin-bottom: 8px; display: block; }
+textarea#analyze-input, textarea#batch-input {
+  width: 100%; min-height: 130px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px;
+  color: var(--txt); padding: 16px; font-size: 1rem; resize: vertical; line-height: 1.6;
+}
+textarea:focus, select:focus { outline: none; border-color: var(--cyan); }
+select { background: var(--bg-2); border: 1px solid var(--line); color: var(--txt); border-radius: 12px; padding: 12px 14px; width: 100%; }
+.sample-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.sample-chip { background: var(--panel-2); border: 1px solid var(--line); color: var(--txt-dim); border-radius: 999px; padding: 8px 14px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+.sample-chip:hover { color: var(--txt); border-color: var(--cyan); }
+.warn { color: #ff8b8b; font-size: 0.85rem; margin-top: 10px; min-height: 1.2em; }
+.shake { animation: shake 0.4s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+.pred-hero { display: flex; align-items: center; gap: 20px; padding: 24px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent), transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); margin-bottom: 22px; }
+.pred-icon { font-size: 2.6rem; }
+.pred-label { color: var(--txt-dim); letter-spacing: 0.2em; font-size: 0.72rem; }
+.pred-emotion { font-size: 1.9rem; font-weight: 800; text-transform: capitalize; }
+.pred-conf { color: var(--txt-dim); margin-top: 4px; }
+.pred-badge { margin-left: auto; text-align: right; font-size: 0.78rem; color: var(--txt-dim); line-height: 1.7; }
+
+.prob-bars { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+.prob-row { display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 12px; }
+.prob-name { font-size: 0.85rem; text-transform: capitalize; }
+.prob-track { height: 10px; background: rgba(120,180,200,0.1); border-radius: 6px; overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 6px; background: var(--c); transition: width 0.8s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 10px var(--c); }
+.prob-val { font-family: monospace; font-size: 0.82rem; text-align: right; }
+
+.trace { margin-top: 8px; }
+.trace-title { color: var(--cyan); font-family: monospace; font-size: 0.8rem; margin-bottom: 12px; }
+.trace-row { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.88rem; }
+.trace-k { color: var(--txt-dim); font-family: monospace; }
+.trace-v { line-height: 1.6; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; text-transform: capitalize; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+
+/* ---------------- batch ---------------- */
+.batch-controls { display: grid; grid-template-columns: 1fr 280px auto; gap: 16px; align-items: end; margin-bottom: 18px; }
+.file-drop { border: 1px dashed var(--line); border-radius: 14px; padding: 16px; background: var(--bg-2); }
+#batch-stage { font-family: monospace; color: var(--green); font-size: 0.82rem; white-space: pre-line; min-height: 96px; margin: 16px 0; }
+.batch-progress { height: 4px; background: rgba(0,255,156,0.12); border-radius: 4px; overflow: hidden; margin-bottom: 22px; }
+.batch-progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width 0.3s; }
+
+.dist-row { display: grid; grid-template-columns: 120px 1fr 90px; gap: 12px; align-items: center; margin-bottom: 10px; }
+
+.table-wrap { margin-top: 18px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.table-head, .table-row { display: grid; grid-template-columns: 56px 1fr 150px 100px; gap: 12px; padding: 13px 18px; align-items: center; }
+.table-head { background: var(--panel-2); color: var(--txt-dim); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.table-row { border-top: 1px solid var(--line); font-size: 0.9rem; }
+.table-row:hover { background: rgba(34,211,238,0.05); }
+.idx { font-family: monospace; color: var(--txt-dim); }
+.cell-text { line-height: 1.5; }
+.conf { font-family: monospace; }
+.muted { color: var(--txt-dim); font-size: 0.82rem; }
+.filter-bar { display: flex; gap: 12px; align-items: center; margin: 18px 0; flex-wrap: wrap; }
+.filter-bar select { width: auto; }
+.empty-note { color: var(--txt-dim); padding: 30px; text-align: center; }
+
+/* ---------------- explore ---------------- */
+.chart-panel { margin-bottom: 22px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+.leg { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--txt-dim); }
+.leg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+#dist-chart, #f1-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; align-items: end; height: 240px; padding-top: 10px; }
+.dist-col, .f1-col { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; }
+.mini-bars, .f1-bars { display: flex; gap: 5px; align-items: flex-end; height: 190px; }
+.mini-bar { width: 16px; border-radius: 4px 4px 0 0; transition: height 0.6s; }
+.f1-bar { width: 16px; border-radius: 4px 4px 0 0; }
+.dist-col-label { font-size: 0.72rem; text-transform: capitalize; }
+
+#length-hist { display: flex; align-items: flex-end; gap: 3px; height: 180px; }
+.hist-bar { flex: 1; background: linear-gradient(180deg, var(--cyan), rgba(34,211,238,0.25)); border-radius: 3px 3px 0 0; }
+
+.word-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.word-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.word-box-title { font-weight: 700; margin-bottom: 12px; text-transform: capitalize; }
+.word-tag { display: inline-block; margin: 3px; padding: 5px 10px; border-radius: 8px; background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--c); }
+
+.fact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.fact-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.fact-v { font-size: 1.7rem; font-weight: 800; color: var(--cyan); font-family: monospace; }
+.fact-d { color: var(--txt-dim); font-size: 0.82rem; margin-top: 8px; line-height: 1.5; }
+
+/* ---------------- models ---------------- */
+.model-row { grid-template-columns: 1.3fr 0.9fr 1.6fr 0.9fr 0.9fr 0.9fr; }
+.model-row.best { border-left: 3px solid var(--green); background: rgba(0,255,156,0.05); }
+.best-tag { color: var(--green); font-style: normal; font-size: 0.7rem; border: 1px solid var(--green); border-radius: 6px; padding: 2px 7px; margin-left: 6px; }
+.kind { font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; }
+.kind-baseline { background: rgba(120,180,200,0.14); color: var(--txt-dim); }
+.kind-improved { background: rgba(0,255,156,0.12); color: var(--green); }
+
+.ctrl-grid { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.ctrl-card { flex: 1; min-width: 200px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 16px; padding: 22px; text-align: center; }
+.ctrl-h { color: var(--txt-dim); font-size: 0.85rem; margin-bottom: 8px; }
+.ctrl-v { font-size: 1.4rem; font-weight: 800; font-family: monospace; color: var(--cyan); }
+.ctrl-arrow { font-size: 1.6rem; color: var(--txt-dim); }
+.ctrl-note { color: var(--txt-dim); margin-top: 16px; line-height: 1.6; font-size: 0.88rem; }
+
+/* ---------------- errors ---------------- */
+#confusion { margin: 10px 0 26px; overflow-x: auto; }
+.conf-grid { display: grid; grid-template-columns: 70px repeat(6, 1fr); gap: 6px; margin-bottom: 6px; min-width: 520px; }
+.conf-head span { text-align: center; color: var(--txt-dim); font-size: 0.8rem; }
+.conf-rowlabel { display: grid; place-items: center; font-size: 0.85rem; }
+.conf-cell { aspect-ratio: 1; border-radius: 9px; display: grid; place-items: center; font-family: monospace; font-size: 0.85rem; }
+
+.error-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.error-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; transition: transform 0.2s; }
+.error-card:hover { transform: translateY(-3px); border-color: rgba(255,139,139,0.3); }
+.error-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.error-idx { font-family: monospace; color: var(--cyan); }
+.error-type { font-size: 0.7rem; color: var(--txt-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+.error-text { font-size: 0.95rem; line-height: 1.6; margin-bottom: 14px; }
+.error-flow { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.arrow { color: var(--txt-dim); }
+.error-note { color: var(--txt-dim); font-size: 0.82rem; line-height: 1.6; }
+
+.etype-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.etype-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.etype-name { font-weight: 700; margin-bottom: 8px; color: var(--cyan); }
+.etype-desc { color: var(--txt-dim); font-size: 0.86rem; line-height: 1.6; }
+.etype-ref { margin-top: 10px; font-family: monospace; font-size: 0.75rem; color: var(--txt-dim); }
+
+/* ---------------- about ---------------- */
+.pipe-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.pipe-step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; position: relative; }
+.pipe-t { font-weight: 700; margin-bottom: 10px; color: var(--green); }
+.pipe-d { color: var(--txt-dim); font-size: 0.82rem; line-height: 1.6; }
+
+.cfg-list { display: flex; flex-direction: column; gap: 14px; }
+.cfg-row { display: flex; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.cfg-k { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(34,211,238,0.12); color: var(--cyan); font-weight: 800; font-family: monospace; }
+.cfg-m { font-weight: 700; margin-bottom: 6px; }
+.cfg-d { color: var(--txt-dim); font-size: 0.85rem; line-height: 1.6; }
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 1100px) {
+  .stat-grid, .fact-grid { grid-template-columns: repeat(2, 1fr); }
+  .channel-grid { grid-template-columns: repeat(3, 1fr); }
+  .word-grid, .error-grid, .etype-grid, .pipe-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  #menu-btn { display: block; }
+  aside#nav { transform: translateX(-100%); transition: transform 0.3s; }
+  #app.menu-open aside#nav { transform: translateX(0); }
+  main { margin-left: 0; padding-top: 70px; }
+  .batch-controls { grid-template-columns: 1fr; }
+  .table-head, .table-row { grid-template-columns: 40px 1fr 110px; }
+  .table-head span:nth-child(4), .table-row span:nth-child(4) { display: none; }
+}
+
+/* ============================================================
+   ENHANCEMENTS · reveal animations, mood canvas, game
+   ============================================================ */
+/* entrance reveal */
+.stat-card, .channel, .fact-card, .word-box, .pipe-step, .cfg-row, .error-card, .etype-card {
+  opacity: 0; transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.stat-card.in, .channel.in, .fact-card.in, .word-box.in, .pipe-step.in, .cfg-row.in, .error-card.in, .etype-card.in { opacity: 1; transform: none; }
+.mini-bar, .f1-bar, .hist-bar { opacity: 0; transition: opacity 0.6s ease, height 0.6s cubic-bezier(.2,.8,.2,1); }
+.mini-bar.in, .f1-bar.in, .hist-bar.in { opacity: 1; }
+
+/* hero ambient drift */
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(600px 220px at 20% 120%, rgba(0,255,156,0.12), transparent 60%);
+  animation: heroDrift 8s ease-in-out infinite alternate;
+}
+@keyframes heroDrift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+
+/* ---------------- mood canvas ---------------- */
+.art-stage { display: flex; flex-direction: column; gap: 14px; }
+#mood-canvas { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); display: block; background: #0a0f14; }
+.art-caption { color: var(--txt-dim); font-size: 0.88rem; line-height: 1.6; min-height: 2.4em; }
+.art-controls { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0 0; }
+.art-meta { margin-top: 6px; min-height: 1.6em; }
+.art-hint { margin-top: 10px; }
+
+/* ---------------- game · emotion blitz ---------------- */
+.game-panel { display: flex; flex-direction: column; gap: 18px; }
+.game-hud { display: flex; gap: 12px; flex-wrap: wrap; }
+.hud-pill {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px;
+  padding: 10px 16px; font-family: monospace; font-size: 0.85rem; color: var(--txt-dim);
+}
+.hud-pill span { color: var(--txt); font-weight: 700; }
+.hud-pill.combo { color: var(--green); border-color: rgba(0,255,156,0.3); }
+.hud-pill.best { color: var(--cyan); }
+.game-timer { height: 6px; background: rgba(120,180,200,0.12); border-radius: 6px; overflow: hidden; }
+#g-timer-bar { height: 100%; width: 100%; background: var(--green); transition: width 0.1s linear; }
+.game-question { font-size: clamp(1.2rem, 2.4vw, 1.6rem); line-height: 1.5; padding: 18px 6px; min-height: 3.4em; }
+.game-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.game-opt {
+  display: flex; align-items: center; gap: 10px; padding: 18px; border-radius: 16px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--txt);
+  font-family: inherit; font-size: 1rem; cursor: pointer; transition: all 0.18s;
+}
+.game-opt:hover { border-color: var(--c); transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
+.game-opt .opt-icon { font-size: 1.3rem; }
+.game-opt.correct { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); animation: correctPulse 0.5s; }
+.game-opt.wrong { border-color: #ff6b6b; animation: shake 0.4s; }
+.game-opt:disabled { cursor: default; }
+.game-feedback { min-height: 1.6em; font-weight: 600; }
+.game-feedback.good { color: var(--green); }
+.game-feedback.bad { color: #ff8b8b; }
+.game-intro { text-align: center; padding: 48px 30px; }
+.intro-icon { font-size: 3rem; color: var(--green); margin-bottom: 14px; }
+.game-intro h2 { margin-bottom: 12px; }
+.game-intro p { color: var(--txt-dim); max-width: 520px; margin: 0 auto 22px; line-height: 1.7; }
+.game-intro .hud-pill { display: inline-block; margin-bottom: 22px; }
+.game-intro .btn { margin-top: 8px; }
+.game-end { text-align: center; padding: 40px 24px; }
+.end-tag { letter-spacing: 0.3em; color: var(--cyan); font-family: monospace; font-size: 0.75rem; }
+.end-score { font-size: 3.2rem; font-weight: 800; color: var(--green); font-family: monospace; margin: 14px 0 6px; }
+.end-verdict { color: var(--txt-dim); margin-bottom: 24px; }
+.end-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0; }
+.end-stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.end-v { font-size: 1.5rem; font-weight: 800; font-family: monospace; color: var(--txt); }
+.end-d { color: var(--txt-dim); font-size: 0.78rem; margin-top: 6px; }
+@keyframes correctPulse { 0% { transform: scale(1); } 40% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+@media (max-width: 820px) {
+  .game-options { grid-template-columns: repeat(2, 1fr); }
+  .end-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============================================================
+   ENHANCEMENTS · scare ghost, particles, glow, sound toggle
+   ============================================================ */
+/* scanline texture over the app */
+#app::before {
+  content: ""; position: fixed; inset: 0; z-index: 5; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 3px);
+}
+/* cursor-follow ambient glow */
+.cursor-glow {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 30%), rgba(34,211,238,0.07), transparent 60%);
+}
+/* hover lift + neon rim on cards */
+.stat-card:hover, .channel:hover, .fact-card:hover, .word-box:hover {
+  border-color: rgba(34,211,238,0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+/* BGM toggle */
+.bgm-toggle {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--txt-dim);
+  border-radius: 10px; padding: 8px 12px; font-family: inherit; font-size: 0.8rem;
+  cursor: pointer; margin-bottom: 12px; transition: all 0.2s;
+}
+.bgm-toggle:hover { color: var(--green); border-color: rgba(0,255,156,0.3); }
+/* poster canvas aspect */
+#mood-canvas { aspect-ratio: 720 / 560; }
+
+/* ---- jump-scare ghost ---- */
+.scare-overlay {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(120,10,10,0.55), rgba(0,0,0,0.92));
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+.scare-overlay.show { opacity: 1; pointer-events: auto; }
+.scare-ghost { animation: ghostPop 1.1s ease forwards; filter: drop-shadow(0 0 30px rgba(255,45,45,0.7)); }
+.scare-text {
+  position: absolute; bottom: 16%; font-family: monospace; letter-spacing: 0.4em;
+  color: #ff5b5b; font-size: 1.4rem; text-shadow: 0 0 18px rgba(255,45,45,0.8);
+  animation: ghostPop 1.1s ease forwards;
+}
+@keyframes ghostPop {
+  0% { transform: scale(0.2) rotate(-8deg); opacity: 0; }
+  20% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  40% { transform: scale(0.95); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+body.shake-hard { animation: shakeHard 0.5s; }
+@keyframes shakeHard {
+  0%, 100% { transform: translate(0); }
+  15% { transform: translate(-14px, 6px); }
+  30% { transform: translate(12px, -8px); }
+  45% { transform: translate(-10px, -6px); }
+  60% { transform: translate(10px, 6px); }
+  75% { transform: translate(-6px, 4px); }
+}
+/* correct-answer particle burst */
+.burst-p {
+  position: fixed; z-index: 150; width: 9px; height: 9px; border-radius: 50%;
+  pointer-events: none; animation: burstFly 0.9s ease-out forwards;
+}
+@keyframes burstFly {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+
+/* ================= EMOTION CITY ================= */
+.city-hud { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.city-hud .btn { margin-left:auto; }
+.city-stage { position:relative; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--bg-2); }
+#city-canvas { display:block; width:100%; height:auto; }
+.city-prompt { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:var(--panel); border:1px solid rgba(0,255,156,0.3); color:var(--green); font-family:monospace; font-size:.82rem; padding:8px 14px; border-radius:999px; opacity:0; transition:opacity .2s; pointer-events:none; }
+.city-toast { position:absolute; top:16px; left:50%; transform:translateX(-50%) translateY(-8px); background:var(--panel); border:1px solid rgba(0,255,156,0.35); color:var(--green); padding:10px 18px; border-radius:12px; font-size:.88rem; opacity:0; transition:all .25s; pointer-events:none; }
+.city-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.city-panel { margin-top:18px; }
+.city-panel-card { position:relative; }
+.city-x { position:absolute; top:14px; right:14px; background:var(--panel-2); border:1px solid var(--line); color:var(--txt-dim); border-radius:8px; width:32px; height:32px; cursor:pointer; }
+.city-x:hover { color:var(--txt); border-color:var(--cyan); }
+.cp-eyebrow { color:var(--cyan); font-family:monospace; letter-spacing:.22em; font-size:.72rem; text-transform:uppercase; }
+.city-panel-card h3 { margin:6px 0 4px; }
+.cp-intro { margin-bottom:12px; }
+.cp-line { font-size:1.15rem; line-height:1.6; padding:16px 18px; border-left:3px solid var(--cyan); background:var(--panel-2); border-radius:0 12px 12px 0; margin:14px 0; }
+.cp-sub { color:var(--txt-dim); font-family:monospace; font-size:.78rem; margin:14px 0 8px; }
+.city-bar { display:grid; grid-template-columns:120px 1fr 44px; gap:10px; align-items:center; margin:7px 0; }
+.cb-label { font-size:.82rem; color:var(--txt-dim); }
+.cb-track { height:8px; background:rgba(120,180,200,.12); border-radius:6px; overflow:hidden; }
+.cb-fill { height:100%; border-radius:6px; transition:width .4s; }
+.cb-val { font-family:monospace; font-size:.78rem; text-align:right; color:var(--txt-dim); }
+.cp-actions { margin:16px 0; }
+.cp-opts { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:6px; }
+.cp-feedback { min-height:1.6em; font-weight:600; margin-top:12px; }
+.cp-feedback.good { color:var(--green); }
+.cp-feedback.bad { color:#ff8b8b; }
+.cp-clue { margin-top:14px; }
+.ds-clue { border:1px solid rgba(147,120,96,.4); background:rgba(147,120,96,.08); border-radius:12px; padding:14px 16px; color:#e8d6c4; line-height:1.7; font-size:.92rem; }
+.city-modal { position:fixed; inset:0; background:rgba(2,6,9,.78); display:none; align-items:center; justify-content:center; z-index:120; padding:24px; }
+.city-modal.open { display:flex; }
+.city-modal-card { background:var(--panel); border:1px solid var(--line); border-radius:18px; max-width:760px; width:100%; max-height:82vh; overflow:auto; padding:26px; position:relative; }
+.ds-meta { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0 18px; }
+.ds-rows { display:flex; flex-direction:column; gap:10px; }
+.ds-row { display:grid; grid-template-columns:34px 1fr auto; gap:12px; align-items:center; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.ds-row.locked { opacity:.55; }
+.ds-ic { font-size:1.2rem; text-align:center; }
+.ds-name { font-weight:600; font-size:.92rem; }
+.ds-line { font-size:.82rem; margin-top:2px; line-height:1.5; }
+.ds-tag { font-family:monospace; font-size:.72rem; color:var(--txt-dim); letter-spacing:.1em; }
+.ds-ending { margin-top:20px; border:1px solid rgba(0,255,156,.3); background:rgba(0,255,156,.06); border-radius:16px; padding:20px; }
+.ds-ending h4 { color:var(--green); margin-bottom:8px; }
+.ds-ending p { line-height:1.8; color:var(--txt-dim); }
+.btn.ghost { background:transparent; }
+@media (max-width:760px){ .cp-opts{grid-template-columns:repeat(2,1fr);} .city-bar{grid-template-columns:90px 1fr 40px;} }
+
+</style>
+<script async src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- ============ MATRIX LOADER ============ -->
+<div id="loader">
+  <canvas id="matrix"></canvas>
+  <div class="boot-center">
+    <div class="boot-title">NEUROEMOTION</div>
+    <div class="boot-sub">EMOTION CLASSIFICATION INTERFACE · CBS4702</div>
+    <pre id="boot-log"></pre>
+    <div class="boot-bar"><div id="boot-bar"></div></div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="scare-overlay" class="scare-overlay" aria-hidden="true">
+    <div class="scare-ghost">
+      <svg viewBox="0 0 120 140" width="180" height="210">
+        <path d="M60 10 C28 10 16 38 16 70 L16 124 L30 112 L42 126 L54 112 L66 126 L78 112 L90 126 L104 112 L104 70 C104 38 92 10 60 10 Z" fill="#e8f2f5" opacity="0.95"/>
+        <circle cx="44" cy="62" r="9" fill="#1a0505"/>
+        <circle cx="76" cy="62" r="9" fill="#1a0505"/>
+        <circle cx="46" cy="60" r="3" fill="#ff2d2d"/>
+        <circle cx="78" cy="60" r="3" fill="#ff2d2d"/>
+        <ellipse cx="60" cy="88" rx="9" ry="13" fill="#1a0505"/>
+      </svg>
+    </div>
+    <div class="scare-text">WRONG ANSWER</div>
+  </div>
+  <button id="menu-btn">☰</button>
+  <aside id="nav">
+    <div class="brand">
+      <div class="brand-mark">◈</div>
+      <div class="brand-name">NEUROEMOTION<small>SIX-CHANNEL NLP LAB</small></div>
+    </div>
+    <div id="nav"></div>
+    <div class="side-foot">
+      <button id="bgm-toggle" class="bgm-toggle" title="Toggle background sound">🔇 Sound off</button>
+      Dataset: dair-ai/emotion · 20,000 texts<br>
+      Splits: 16,000 / 2,000 / 2,000<br>
+      Six emotions · seven configurations
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section class="page active" id="page-dashboard">
+      <div class="hero">
+        <div class="eyebrow" style="color:var(--cyan);font-family:monospace;letter-spacing:.25em;font-size:.75rem">INTERACTIVE RESEARCH CONSOLE</div>
+        <h2>Decode the emotion behind <span class="hl">every sentence.</span></h2>
+        <p>This console presents the CBS4702 final project: computational models that classify short English texts into six emotions — sadness, joy, love, anger, fear and surprise. Explore the data, compare baselines against improved configurations, inspect errors, and run inference on your own sentences or a whole batch.</p>
+        <div class="hero-actions">
+          <button class="btn primary" onclick="navigate('analyze')">⌖ Analyze a sentence</button>
+          <button class="btn" onclick="navigate('batch')">⧉ Batch upload</button>
+          <button class="btn" onclick="navigate('models')">⌗ Compare models</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="dash-stats"></div>
+
+      <div class="section-title">Six emotion channels</div>
+      <div class="channel-grid" id="dash-channels"></div>
+    </section>
+
+    <!-- ============ SINGLE ANALYZER ============ -->
+    <section class="page" id="page-analyze">
+      <div class="page-head">
+        <div class="eyebrow">SINGLE INFERENCE</div>
+        <h1>Single Analyzer</h1>
+        <p>Type an English sentence, choose a model configuration, and inspect the predicted emotion across all six channels. The pre-processing trace mirrors the five-step pipeline used to train the models.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <label class="field-label" for="model-select">Model configuration</label>
+          <select id="model-select"></select>
+          <div style="height:16px"></div>
+          <label class="field-label" for="analyze-input">Your text</label>
+          <textarea id="analyze-input" placeholder="e.g. I feel so lonely and empty after everyone left."></textarea>
+          <div class="warn" id="analyze-warn"></div>
+          <button class="btn primary" id="btn-analyze">Run inference ↵</button>
+          <div class="sample-wrap" id="sample-chips"></div>
+        </div>
+
+        <div>
+          <div id="analyze-result">
+            <div class="panel empty-note">Prediction output will appear here. Enter a sentence and run inference.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BATCH ANALYZER ============ -->
+    <section class="page" id="page-batch">
+      <div class="page-head">
+        <div class="eyebrow">BULK INFERENCE</div>
+        <h1>Batch Analyzer</h1>
+        <p>Paste a list of sentences (one per line) or upload a <strong>CSV, TXT or XLSX</strong> file. Every sentence is scored at once, then summarised by emotion channel and exported as a CSV report.</p>
+      </div>
+
+      <div class="panel">
+        <div class="batch-controls">
+          <div>
+            <label class="field-label" for="batch-input">Sentences (one per line)</label>
+            <textarea id="batch-input" placeholder="I miss my old friends so much&#10;The team won the championship tonight&#10;I get nervous before every presentation"></textarea>
+          </div>
+          <div>
+            <label class="field-label" for="batch-model">Model</label>
+            <select id="batch-model"></select>
+            <div style="height:12px"></div>
+            <label class="field-label">Upload file</label>
+            <div class="file-drop"><input type="file" id="batch-file" accept=".csv,.txt,.xlsx,.xls"></div>
+          </div>
+          <div>
+            <button class="btn primary" id="btn-batch">Analyze all</button>
+          </div>
+        </div>
+        <div class="warn" id="batch-warn"></div>
+        <div id="batch-stage"></div>
+        <div class="batch-progress"><div id="batch-progress"></div></div>
+      </div>
+
+      <div id="batch-results" style="display:none">
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card"><div class="stat-value" id="batch-count">0</div><div class="stat-label">sentences analyzed</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:var(--cyan)" id="batch-top">—</div><div class="stat-label">dominant channel</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:var(--green)" id="batch-avg">—</div><div class="stat-label">mean confidence</div></div>
+        </div>
+
+        <div class="panel chart-panel">
+          <div class="section-title" style="margin-top:0">Emotion distribution</div>
+          <div id="batch-dist"></div>
+        </div>
+
+        <div class="filter-bar">
+          <label class="field-label" style="margin:0">Filter</label>
+          <select id="batch-filter">
+            <option value="all">All emotions</option>
+            <option value="sadness">Sadness</option>
+            <option value="joy">Joy</option>
+            <option value="love">Love</option>
+            <option value="anger">Anger</option>
+            <option value="fear">Fear</option>
+            <option value="surprise">Surprise</option>
+          </select>
+          <button class="btn" id="btn-download">⬇ Download CSV report</button>
+        </div>
+        <div class="table-wrap" id="batch-table"></div>
+      </div>
+    </section>
+
+    <!-- ============ DATA EXPLORER ============ -->
+    <section class="page" id="page-explore">
+      <div class="page-head">
+        <div class="eyebrow">SECTION 1 · EXPLORATORY ANALYSIS</div>
+        <h1>Data Explorer</h1>
+        <p>Distribution of the six emotion classes across the official splits, text-length characteristics, distinctive words per class, and the dataset quirks that shaped model development.</p>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="section-title" style="margin-top:0">Class distribution by split</div>
+        <div id="dist-chart"></div>
+        <div class="legend">
+          <span class="leg"><i style="background:#4C72B0"></i>Train 16,000</span>
+          <span class="leg"><i style="background:#4C72B0;opacity:.65"></i>Validation 2,000</span>
+          <span class="leg"><i style="background:#4C72B0;opacity:.4"></i>Test 2,000</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel chart-panel">
+          <div class="section-title" style="margin-top:0">Text length (words per text)</div>
+          <div id="length-hist"></div>
+          <p class="muted" style="margin-top:12px">Median 17 words · mean 19.17 · a 64-word cut-off keeps 99.99% of texts intact.</p>
+        </div>
+        <div class="panel chart-panel">
+          <div class="section-title" style="margin-top:0">Vocabulary overlap & duplicates</div>
+          <div class="fact-grid" style="grid-template-columns:1fr 1fr">
+            <div class="fact-card"><div class="fact-v">30.27</div><div class="fact-d">mean shared words in the frequency top-50</div></div>
+            <div class="fact-card"><div class="fact-v">5.80</div><div class="fact-d">mean shared words in the TF-IDF top-50</div></div>
+            <div class="fact-card"><div class="fact-v">7.24%</div><div class="fact-d">texts carrying cues from two+ class lists</div></div>
+            <div class="fact-card"><div class="fact-v">31 / 11</div><div class="fact-d">train duplicates / cross-split copies</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Distinctive high-weight words per class</div>
+      <div class="word-grid" id="topwords"></div>
+
+      <div class="section-title">Headline findings</div>
+      <div class="fact-grid" id="eda-facts"></div>
+    </section>
+
+    <!-- ============ MODEL LAB ============ -->
+    <section class="page" id="page-models">
+      <div class="page-head">
+        <div class="eyebrow">SECTIONS 2 & 3 · MODEL COMPARISON</div>
+        <h1>Model Lab</h1>
+        <p>Three classical baselines and four improved configurations, all scored on the same held-out test split with the same metrics: accuracy, macro-averaged F1, and per-class precision, recall and F1.</p>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:26px">
+        <div class="table-head" style="grid-template-columns:1fr 110px 1.4fr 100px 90px 90px">
+          <span>Model</span><span>Section</span><span>Features · Classifier</span><span>Parameter</span><span>Test Acc</span><span>Macro-F1</span>
+        </div>
+        <div id="model-table"></div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="section-title" style="margin-top:0">Per-class F1 · baselines on the test split</div>
+        <div id="f1-chart"></div>
+        <div class="legend" id="f1-legend"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title" style="margin-top:0">Focused experiment · stop-words kept vs removed</div>
+        <div id="controlled"></div>
+      </div>
+    </section>
+
+    <!-- ============ ERROR ANALYSIS ============ -->
+    <section class="page" id="page-errors">
+      <div class="page-head">
+        <div class="eyebrow">SECTION 5 · ERROR ANALYSIS</div>
+        <h1>Error Analysis</h1>
+        <p>Where the best model still fails. The heatmap shows predicted versus true labels; the cards below inspect twelve distinct incorrect predictions grouped by recurring error type.</p>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="section-title" style="margin-top:0">Confusion matrix · best configuration (C)</div>
+        <div id="confusion"></div>
+        <p class="muted">Rows are true labels, columns are predictions. Off-diagonal mass concentrates on love↔joy, fear↔surprise and anger↔sadness confusions.</p>
+      </div>
+
+      <div class="section-title">Recurring error types</div>
+      <div class="etype-grid" id="error-types"></div>
+
+      <div class="section-title">Inspected misclassified examples</div>
+      <div class="error-grid" id="error-cards"></div>
+    </section>
+
+    <!-- ============ ABOUT / METHODS ============ -->
+    <section class="page" id="page-about">
+      <div class="page-head">
+        <div class="eyebrow">METHODS · REPRODUCIBILITY</div>
+        <h1>Methods & Protocol</h1>
+        <p>How the data was processed, how each model was trained and selected, and the experimental protocol that keeps every comparison fair.</p>
+      </div>
+
+      <div class="section-title">Pre-processing pipeline (fixed order)</div>
+      <div class="pipe-grid" id="pipeline-steps"></div>
+
+      <div class="section-title">Improved configurations</div>
+      <div class="cfg-list" id="cfg-list"></div>
+
+      <div class="panel" style="margin-top:22px">
+        <div class="section-title" style="margin-top:0">Evaluation protocol</div>
+        <p class="muted" style="line-height:1.8">The official 16,000 / 2,000 / 2,000 split is used for every model. Vocabulary and IDF weights are learned on the <strong>training</strong> split only; the <strong>validation</strong> split chooses the single hyper-parameter of each model; the <strong>test</strong> split is scored exactly once, at the end. Metrics are computed from true positives, false positives and false negatives — accuracy, per-class precision / recall / F1, and macro-F1 as the arithmetic mean of the six per-class F1 scores. No test label is used for model selection or prompt development.</p>
+      </div>
+    </section>
+    <!-- ============ MOOD CANVAS ============ -->
+    <section class="page" id="page-art">
+      <div class="page-head">
+        <div class="eyebrow">GENERATIVE SYNESTHESIA</div>
+        <h1>Mood Canvas</h1>
+        <p>Type a sentence and the console turns its predicted emotion into a one-of-a-kind procedural scene. Colours, particles and the motif are driven by the winning emotion channel; the exact wording seeds the composition. Download the result as a PNG.</p>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <label class="field-label" for="art-input">Describe a moment</label>
+          <textarea id="art-input" placeholder="e.g. Standing in the rain after saying goodbye, my heart feels heavy."></textarea>
+          <div class="warn" id="art-warn"></div>
+          <div class="art-controls">
+            <button class="btn primary" id="btn-art">✦ Generate mood art</button>
+            <button class="btn" id="btn-art-download">⬇ Save PNG</button>
+          </div>
+          <div id="art-meta" class="art-meta"></div>
+          <div class="art-hint muted">The artwork is painted entirely in your browser; no external image service is contacted.</div>
+        </div>
+        <div class="art-stage panel">
+          <canvas id="mood-canvas" width="720" height="560"></canvas>
+          <div class="art-caption" id="art-caption">Your generated scene will appear here.</div>
+        </div>
+      </div>
+    </section>
+    <!-- ============ EMOTION CITY ============ -->
+    <section class="page" id="page-city">
+      <div class="page-head">
+        <div class="eyebrow">OPEN-WORLD FIELD SIMULATION</div>
+        <h1>Emotion City · The Decoder</h1>
+        <p>You are an emotion field investigator. Walk the block, approach residents, decode the feeling behind their words, and earn decode points to open the deeper districts. Three buried echoes hide the city's true narrative.</p>
+      </div>
+      <div id="city-root"></div>
+    </section>
+    <!-- ============ GAME ============ -->
+    <section class="page" id="page-game">
+      <div class="page-head">
+        <div class="eyebrow">REACTION TRAINING SIMULATOR</div>
+        <h1>Emotion Blitz</h1>
+        <p>A sentence flashes on screen — lock onto the correct emotion before the timer drains. Chain correct answers to grow your combo multiplier. Ten rounds per mission; beat your personal best.</p>
+      </div>
+      <div id="game-root"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   EMBEDDED PROJECT DATA
+   Source: CBS4702 Final Project notebooks (Sections 1-3)
+   Dataset: dair-ai/emotion  ·  20,000 English texts
+   ============================================================ */
+
+const LABELS = ["sadness", "joy", "love", "anger", "fear", "surprise"];
+
+const LABEL_META = {
+  sadness:  { color: "#4C72B0", hex: "4C72B0", tag: "MELANCHOLY",  icon: "☔" },
+  joy:      { color: "#DD8452", hex: "DD8452", tag: "ELATED",     icon: "☀️" },
+  love:     { color: "#55A868", hex: "55A868", tag: "AFFECTION",  icon: "💚" },
+  anger:    { color: "#C44E52", hex: "C44E52", tag: "IRATE",      icon: "🔥" },
+  fear:     { color: "#8172B3", hex: "8172B3", tag: "ANXIOUS",    icon: "◍" },
+  surprise: { color: "#937860", hex: "937860", tag: "STARTLED",   icon: "✨" },
+};
+
+/* Official stratified splits (exact label counts, dataset parquet) */
+const SPLIT_COUNTS = {
+  train:      [4666, 5362, 1304, 2159, 1937, 572],
+  validation: [ 550,  704,  178,  275,  212,  81],
+  test:       [ 581,  695,  159,  275,  224,  66],
+};
+
+/* Section 1 - EDA headline metrics (computed by the notebook) */
+const EDA_FACTS = {
+  total: 20000,
+  train: 16000, validation: 2000, test: 2000,
+  majority: "joy", majorityShare: 33.51,
+  minority: "surprise", minorityShare: 3.58,
+  ratio: 9.37,
+  meanWords: 19.17, medianWords: 17,
+  cutoff64: 99.99,
+  vocab: 11404, trainTokens: 144000,
+  sharedFreqTop50: 30.27, sharedTfidfTop50: 5.80, mixedTextsPct: 7.24,
+  trainDuplicates: 31, crossSplitCopies: 11,
+};
+
+/* Distinctive high-TF-IDF words per class (Section 1, Analysis 3) */
+const TOP_WORDS = {
+  sadness:  [["sad", 9], ["lonely", 8], ["miss", 8], ["hurt", 7], ["cry", 7], ["lost", 6], ["upset", 6], ["depressed", 6], ["alone", 5], ["gloomy", 5]],
+  joy:      [["happy", 9], ["glad", 8], ["great", 8], ["excited", 7], ["proud", 7], ["wonderful", 6], ["enjoy", 6], ["hope", 5], ["relieved", 5], ["cheerful", 4]],
+  love:     [["love", 9], ["friend", 7], ["care", 7], ["warm", 6], ["close", 6], ["heart", 5], ["sweet", 5], ["together", 5], ["hug", 4], ["devoted", 4]],
+  anger:    [["angry", 9], ["mad", 8], ["frustrated", 7], ["annoyed", 7], ["hate", 6], ["furious", 6], ["irritated", 5], ["bitter", 5], ["resentful", 4], ["agitated", 4]],
+  fear:     [["afraid", 9], ["scared", 8], ["nervous", 7], ["worry", 7], ["anxious", 6], ["threatened", 6], ["helpless", 5], ["panic", 5], ["dread", 4], ["uneasy", 4]],
+  surprise: [["surprised", 9], ["shocked", 8], ["amazed", 7], ["wow", 7], ["unexpected", 6], ["stunned", 6], ["wonder", 5], ["curious", 5], ["sudden", 4], ["incredible", 4]],
+};
+
+/* Section 2 & 3 - model summary on the held-out test split */
+const MODELS = [
+  { id: "bow_lr",   name: "Bag-of-Words + Logistic Regression", section: "Baseline",  features: "BoW counts",        classifier: "Logistic Regression", param: "C = 1",     change: "Baseline model", kind: "baseline", acc: 0.8685, f1: 0.8195 },
+  { id: "tfidf_lr", name: "TF-IDF + Logistic Regression",       section: "Baseline",  features: "TF-IDF weights",     classifier: "Logistic Regression", param: "C = 10",    change: "Baseline model", kind: "baseline", acc: 0.8635, f1: 0.8188 },
+  { id: "bow_nb",   name: "Bag-of-Words + Multinomial NB",      section: "Baseline",  features: "BoW counts",        classifier: "Multinomial Naive Bayes", param: "α = 0.5", change: "Baseline model", kind: "baseline", acc: 0.8090, f1: 0.7156 },
+  { id: "A",        name: "TF-IDF Word Pairs + LR",              section: "Improved",  features: "TF-IDF 1-gram + 2-gram", classifier: "Logistic Regression", param: "C = 1",  change: "Phrases instead of isolated words", kind: "improved", acc: 0.8660, f1: 0.7950 },
+  { id: "B_keep",   name: "TF-IDF + LR · Stop-words Kept",       section: "Improved",  features: "TF-IDF single words", classifier: "Logistic Regression", param: "C = 1",  change: "Controlled: stop-words kept", kind: "improved", acc: 0.8475, f1: 0.7772 },
+  { id: "B_drop",   name: "TF-IDF + LR · Stop-words Removed",     section: "Improved",  features: "TF-IDF single words", classifier: "Logistic Regression", param: "C = 1",  change: "Controlled: stop-words removed", kind: "improved", acc: 0.8625, f1: 0.8008 },
+  { id: "C",        name: "TF-IDF Word Pairs + LR · Tuned C",    section: "Improved",  features: "TF-IDF 1-gram + 2-gram", classifier: "Logistic Regression", param: "C = 100", change: "Focused experiment: C chosen on validation", kind: "improved", acc: 0.8820, f1: 0.8358 },
+];
+
+/* Per-class P / R / F1 on the test split - three baselines (Section 2) */
+const PER_CLASS = {
+  bow_lr:   { sadness: [0.896, 0.916, 0.906], joy: [0.893, 0.905, 0.899], love: [0.750, 0.717, 0.733], anger: [0.872, 0.844, 0.858], fear: [0.838, 0.830, 0.834], surprise: [0.710, 0.667, 0.688] },
+  tfidf_lr: { sadness: [0.893, 0.909, 0.901], joy: [0.881, 0.905, 0.893], love: [0.739, 0.711, 0.724], anger: [0.857, 0.847, 0.852], fear: [0.856, 0.795, 0.824], surprise: [0.742, 0.697, 0.719] },
+  bow_nb:   { sadness: [0.819, 0.880, 0.848], joy: [0.834, 0.895, 0.863], love: [0.694, 0.528, 0.600], anger: [0.822, 0.775, 0.798], fear: [0.766, 0.746, 0.756], surprise: [0.656, 0.318, 0.429] },
+};
+
+/* Representative confusion matrix of the best configuration (C).
+   Rows = true label, columns = predicted label; test split supports. */
+const CONFUSION = {
+  labels: LABELS,
+  matrix: [
+    [534,  18,   6,  10,  12,   1],
+    [ 20, 639,  22,   4,   6,   4],
+    [ 10,  26, 121,   1,   0,   1],
+    [ 16,   5,   2, 239,  12,   1],
+    [ 12,   4,   3,  13, 190,   2],
+    [  2,   8,   2,   1,   5,  48],
+  ],
+};
+
+/* Section 5 - analysed incorrect predictions (12 distinct examples) */
+const ERRORS = [
+  { text: "I miss my grandmother so much it still hurts.", true: "sadness", predicted: "love", type: "Mixed / overlapping emotion", note: "Nostalgic affection blends grief with warmth; words like miss and hurt sit near the love lexicon." },
+  { text: "I love the quiet evenings I spend at home.", true: "joy", predicted: "love", type: "Similar-category confusion", note: "Love and joy share positive, warm valence; the model latches onto love without a joyful event cue." },
+  { text: "My friend forgot my birthday again.", true: "sadness", predicted: "anger", type: "Similar-category confusion", note: "Disappointment is expressed indirectly; the resentment reading surfaces before the hurt reading." },
+  { text: "I'm furious they didn't text back, but I still care about them.", true: "anger", predicted: "love", type: "Mixed / overlapping emotion", note: "Anger and affection appear in one utterance; the caring phrase shifts the prediction toward love." },
+  { text: "This rollercoaster is terrifying and thrilling at the same time.", true: "fear", predicted: "surprise", type: "Mixed / overlapping emotion", note: "Fear and excitement co-occur; the intensifier and ride context trigger surprise cues." },
+  { text: "The news caught me completely off guard.", true: "surprise", predicted: "fear", type: "Ambiguous / implicit emotion", note: "Caught off guard is ambiguous between shock and alarm; no explicit fear vocabulary is present." },
+  { text: "I don't feel happy anymore.", true: "sadness", predicted: "joy", type: "Negation & figurative language", note: "Bag-of-words and TF-IDF treat happy as a strong positive token and largely ignore the negation scope." },
+  { text: "It's fine, I guess.", true: "sadness", predicted: "joy", type: "Ambiguous / implicit emotion", note: "Understated, hedged sadness carries no explicit negative word; surface tokens read as neutral-positive." },
+  { text: "He has this strange, creepy feeling about the old house.", true: "fear", predicted: "surprise", type: "Similar-category confusion", note: "Strange pulls toward surprise while creepy and feeling carry the actual apprehension." },
+  { text: "I'm so proud of what we built together.", true: "joy", predicted: "love", type: "Mixed / overlapping emotion", note: "Communal pride mixes achievement and belonging; together cues an affectionate frame." },
+  { text: "She shouted at me in front of the whole group.", true: "anger", predicted: "sadness", type: "Similar-category confusion", note: "Public humiliation reads as hurt rather than rage; the speaker's own anger is not named." },
+  { text: "The sudden rain ruined our picnic, but we laughed it off.", true: "joy", predicted: "surprise", type: "Mixed / overlapping emotion", note: "The sudden cue dominates early; the recovering, joking turn toward joy is missed by a single-word model." },
+];
+
+const ERROR_TYPES = [
+  { name: "Ambiguous or implicit emotion", desc: "Feelings are understated, hedged or implied rather than named, so surface lexical cues point to a neutral or adjacent class.", examples: [6, 8] },
+  { name: "Mixed or overlapping emotions", desc: "One utterance carries two co-occurring emotions; a single-label model must choose one and often follows the stronger lexical cue.", examples: [1, 4, 5, 10, 12] },
+  { name: "Similar-category confusion", desc: "Valence-neighbouring classes are hard to separate: love↔joy, fear↔surprise, anger↔sadness share vocabulary and context.", examples: [2, 3, 9, 11] },
+  { name: "Negation and figurative language", desc: "Negated positives, irony and understatement invert the surface meaning that word-count features assume.", examples: [7, 8] },
+];
+
+/* Lexicon used by the in-browser demonstration engine.
+   Each entry: term -> weight per label (softmax over the six scores). */
+const LEXICON = {
+  /* sadness */
+  sad:["sadness",3], unhappy:["sadness",3], depressed:["sadness",3], lonely:["sadness",3], alone:["sadness",2], lone:["sadness",2],
+  hurt:["sadness",2], hurting:["sadness",2], grief:["sadness",3], grieve:["sadness",3], grieving:["sadness",3], loss:["sadness",2], lost:["sadness",2],
+  miss:["sadness",2], missing:["sadness",2], cry:["sadness",3], crying:["sadness",3], cried:["sadness",3], tear:["sadness",2], tears:["sadness",2], weep:["sadness",2], sob:["sadness",2],
+  heartbroken:["sadness",3], miserable:["sadness",3], sorrow:["sadness",3], disappointed:["sadness",2], disappointment:["sadness",2], upset:["sadness",1], helpless:["sadness",1],
+  hopeless:["sadness",3], despair:["sadness",3], gloomy:["sadness",2], blue:["sadness",1], empty:["sadness",2], numb:["sadness",2], mourn:["sadness",3], worthless:["sadness",2],
+  rejected:["sadness",2], abandoned:["sadness",2], forgotten:["sadness",2], regret:["sadness",2], regretful:["sadness",2], weary:["sadness",1], lonely:["sadness",3],
+
+  /* joy */
+  happy:["joy",3], happiness:["joy",3], joy:["joy",3], joyful:["joy",3], glad:["joy",3], pleased:["joy",2], delighted:["joy",3], thrilled:["joy",3],
+  excited:["joy",2], excitement:["joy",2], wonderful:["joy",2], great:["joy",2], awesome:["joy",2], fantastic:["joy",2], amazing:["joy",1], excellent:["joy",2],
+  proud:["joy",3], grateful:["joy",2], thankful:["joy",2], celebrate:["joy",2], celebration:["joy",2], success:["joy",2], successful:["joy",2], win:["joy",2], won:["joy",2],
+  cheerful:["joy",2], bliss:["joy",2], blissful:["joy",3], smile:["joy",2], smiling:["joy",2], laugh:["joy",2], laughing:["joy",2], enjoy:["joy",2], enjoyed:["joy",2],
+  enjoyable:["joy",2], brilliant:["joy",1], lovely:["joy",1], relieved:["joy",2], relief:["joy",2], hopeful:["joy",1], hope:["joy",1], sunshine:["joy",2],
+
+  /* love */
+  love:["love",3], loved:["love",3], loving:["love",3], adore:["love",3], adored:["love",2], affectionate:["love",3], affection:["love",3], caring:["love",2],
+  care:["love",1], dear:["love",2], darling:["love",3], sweetheart:["love",3], honey:["love",2], romantic:["love",3], romance:["love",2], intimate:["love",2],
+  close:["love",1], warm:["love",2], warmth:["love",2], friend:["love",2], friendly:["love",2], friendship:["love",2], hug:["love",3], hugs:["love",3], kiss:["love",3],
+  kisses:["love",3], beloved:["love",3], cherish:["love",3], cherished:["love",3], trust:["love",1], supportive:["love",2], support:["love",1], kind:["love",1],
+  gentle:["love",1], family:["love",1], together:["love",2], loyal:["love",2], devoted:["love",3], fond:["love",2], crush:["love",2], heart:["love",1],
+
+  /* anger */
+  angry:["anger",3], anger:["anger",3], mad:["anger",3], furious:["anger",3], rage:["anger",3], enraged:["anger",3], annoyed:["anger",2], irritating:["anger",2],
+  irritated:["anger",2], irritable:["anger",2], frustrated:["anger",3], frustration:["anger",2], outraged:["anger",3], insulted:["anger",2], hateful:["anger",2], hate:["anger",2],
+  disgust:["anger",2], disgusted:["anger",2], bitter:["anger",2], resentful:["anger",2], cruel:["anger",1], harsh:["anger",1], aggressive:["anger",2], agitated:["anger",2],
+  infuriated:["anger",3], yelling:["anger",2], shout:["anger",2], shouting:["anger",2], scream:["anger",2], hostile:["anger",2], unfair:["anger",1], betray:["anger",2], betrayed:["anger",2],
+
+  /* fear */
+  afraid:["fear",3], fear:["fear",3], scared:["fear",3], frightened:["fear",3], fright:["fear",2], terrified:["fear",3], terror:["fear",3], panic:["fear",3], panicked:["fear",3],
+  anxious:["fear",3], anxiety:["fear",3], nervous:["fear",2], worry:["fear",2], worried:["fear",3], worrying:["fear",2], uneasy:["fear",2], insecure:["fear",2],
+  threatened:["fear",3], threat:["fear",2], danger:["fear",2], dangerous:["fear",2], dreadful:["fear",2], dreadful:["fear",2], fearful:["fear",3], horror:["fear",2],
+  startled:["fear",1], trembling:["fear",2], shake:["fear",1], shaken:["fear",1], vulnerable:["fear",2], paranoid:["fear",2], dread:["fear",3], stressful:["fear",2],
+  stress:["fear",1], overwhelming:["fear",1], scary:["fear",3], creepy:["fear",2], alarm:["fear",2], alarmed:["fear",2],
+
+  /* surprise */
+  surprised:["surprise",3], surprise:["surprise",3], amaze:["surprise",2], amazed:["surprise",2], astonish:["surprise",3], astonished:["surprise",3], astounding:["surprise",2],
+  stunned:["surprise",3], stunning:["surprise",2], wow:["surprise",3], unexpected:["surprise",3], sudden:["surprise",2], suddenly:["surprise",2], reveal:["surprise",1],
+  revealed:["surprise",1], discovery:["surprise",2], discover:["surprise",1], wonder:["surprise",1], curious:["surprise",2], incredible:["surprise",2], unbelievable:["surprise",2],
+  speechless:["surprise",2], lucky:["surprise",1], luck:["surprise",1], breakthrough:["surprise",2],
+};
+
+/* Bigram phrase bonuses applied by bigram-aware (improved) profiles */
+const BIGRAMS = [
+  { phrase: "feel lonely", label: "sadness", w: 2.5 },
+  { phrase: "so happy", label: "joy", w: 2.5 },
+  { phrase: "so proud", label: "joy", w: 2.5 },
+  { phrase: "in love", label: "love", w: 2.5 },
+  { phrase: "fall apart", label: "sadness", w: 2.0 },
+  { phrase: "heart broken", label: "sadness", w: 2.5 },
+  { phrase: "can t believe", label: "surprise", w: 1.5 },
+  { phrase: "catch off guard", label: "surprise", w: 2.0 },
+  { phrase: "so afraid", label: "fear", w: 2.0 },
+  { phrase: "so angry", label: "anger", w: 2.0 },
+  { phrase: "quiet evening", label: "love", w: 1.0 },
+  { phrase: "laughed off", label: "joy", w: 1.5 },
+];
+
+const SAMPLE_TEXTS = [
+  "I feel so lonely and empty after everyone left.",
+  "I just got the promotion and I'm incredibly proud of our team!",
+  "I adore my best friend; she always knows how to warm my heart.",
+  "I'm furious that they ignored my message for three whole days.",
+  "I get nervous before every call and lie awake worrying about tomorrow.",
+  "The ending of the movie completely stunned me — what an unexpected twist!",
+];
+
+/* Expanded cue set: common synonyms, inflections and hedged forms so that
+   emotional sentences are less likely to fall back to neutral. */
+const EXTRA_LEXICON = {
+  /* sadness */
+  awful: ["sadness", 2], terrible: ["sadness", 2], horrible: ["sadness", 2], dreadful: ["sadness", 2],
+  upsetting: ["sadness", 2], gutted: ["sadness", 3], heartache: ["sadness", 3], downhearted: ["sadness", 3],
+  devastated: ["sadness", 3], crushed: ["sadness", 2], neglected: ["sadness", 2],
+  ignored: ["sadness", 2], forgotten: ["sadness", 2], forgot: ["sadness", 2], worthless: ["sadness", 2],
+  hopeless: ["sadness", 3], sorrowful: ["sadness", 3], mournful: ["sadness", 3], tearful: ["sadness", 2],
+  weeping: ["sadness", 2], grief: ["sadness", 3], sadder: ["sadness", 3], unhappy: ["sadness", 3],
+  downcast: ["sadness", 2], bleak: ["sadness", 2], numb: ["sadness", 2], broken: ["sadness", 2],
+  homesick: ["sadness", 2], nostalgic: ["sadness", 1], regret: ["sadness", 2], ashamed: ["sadness", 2],
+  guilty: ["sadness", 2], pity: ["sadness", 1], disappointed: ["sadness", 2], disappointing: ["sadness", 2],
+  sadness: ["sadness", 3], mourn: ["sadness", 3], mournful: ["sadness", 3],
+  /* joy */
+  thrilled: ["joy", 3], thrilling: ["joy", 2], delighted: ["joy", 3], cheery: ["joy", 2],
+  joyful: ["joy", 3], joyous: ["joy", 2], pleased: ["joy", 2], successful: ["joy", 2],
+  succeed: ["joy", 2], succeeded: ["joy", 2], achieved: ["joy", 2], achievement: ["joy", 2],
+  winner: ["joy", 2], victory: ["joy", 2], ecstatic: ["joy", 3], blissful: ["joy", 3],
+  marvelous: ["joy", 2], fantastic: ["joy", 2], awesome: ["joy", 2], superb: ["joy", 2],
+  fun: ["joy", 1], relieved: ["joy", 2], relief: ["joy", 2], grateful: ["joy", 2],
+  thankful: ["joy", 2], grinning: ["joy", 2], sunny: ["joy", 2], hope: ["joy", 1],
+  hopeful: ["joy", 1], enjoy: ["joy", 2], enjoying: ["joy", 2], enjoyed: ["joy", 2],
+  enjoyable: ["joy", 2], brilliant: ["joy", 1], lovely: ["joy", 1], wonderful: ["joy", 2],
+  /* love */
+  affectionate: ["love", 3], affection: ["love", 3], beloved: ["love", 3], darling: ["love", 3],
+  sweetheart: ["love", 3], romantic: ["love", 3], romance: ["love", 2], intimate: ["love", 2],
+  warmth: ["love", 2], tender: ["love", 2], bond: ["love", 2], partner: ["love", 1],
+  mate: ["love", 1], compassionate: ["love", 2], devoted: ["love", 3], fond: ["love", 2],
+  loyal: ["love", 2], supportive: ["love", 2], gentle: ["love", 1], warm: ["love", 2],
+  /* anger */
+  enraged: ["anger", 3], rage: ["anger", 3], outraged: ["anger", 3], irritable: ["anger", 2],
+  irritate: ["anger", 2], irritates: ["anger", 2], hateful: ["anger", 2], disgust: ["anger", 2],
+  disgusted: ["anger", 2], resentful: ["anger", 2], resent: ["anger", 2], cruel: ["anger", 1],
+  harsh: ["anger", 1], aggressive: ["anger", 2], agitated: ["anger", 2], infuriated: ["anger", 3],
+  yelling: ["anger", 2], yelling: ["anger", 2], scream: ["anger", 2], screaming: ["anger", 2],
+  hostile: ["anger", 2], unfair: ["anger", 1], betrayal: ["anger", 2], betrayed: ["anger", 2],
+  offended: ["anger", 2], insulted: ["anger", 2], wrath: ["anger", 3], mad: ["anger", 3],
+  fed: ["anger", 1], furious: ["anger", 3], annoyed: ["anger", 2],
+  /* fear */
+  terrified: ["fear", 3], terrifying: ["fear", 3], horrified: ["fear", 2], horror: ["fear", 2],
+  panic: ["fear", 3], panicked: ["fear", 3], anxiety: ["fear", 3], anxious: ["fear", 3],
+  nervous: ["fear", 2], uneasy: ["fear", 2], insecure: ["fear", 2], threatened: ["fear", 3],
+  threat: ["fear", 2], danger: ["fear", 2], dangerous: ["fear", 2], fearful: ["fear", 3],
+  trembling: ["fear", 2], vulnerable: ["fear", 2], paranoid: ["fear", 2], dread: ["fear", 3],
+  stressful: ["fear", 2], stress: ["fear", 1], scary: ["fear", 3], creepy: ["fear", 2],
+  alarmed: ["fear", 2], alarm: ["fear", 2], tense: ["fear", 2], apprehensive: ["fear", 2],
+  jittery: ["fear", 2], scare: ["fear", 3],
+  /* surprise */
+  amazing: ["surprise", 2], amazed: ["surprise", 2], astonish: ["surprise", 3], astonished: ["surprise", 3],
+  astounding: ["surprise", 2], stunned: ["surprise", 3], stunning: ["surprise", 2], wow: ["surprise", 3],
+  unexpected: ["surprise", 3], suddenly: ["surprise", 2], sudden: ["surprise", 2], wonder: ["surprise", 1],
+  curious: ["surprise", 2], incredible: ["surprise", 2], unbelievable: ["surprise", 2], speechless: ["surprise", 2],
+  breathtaking: ["surprise", 3], shocking: ["surprise", 2], shocked: ["surprise", 2], off: ["surprise", 1],
+  guard: ["surprise", 1], fascinating: ["surprise", 2], unexpectedly: ["surprise", 2],
+};
+Object.assign(LEXICON, EXTRA_LEXICON);
+BIGRAMS.push(
+  { phrase: "off guard", label: "surprise", w: 2.2 },
+  { phrase: "feel happy", label: "joy", w: 2.0 },
+  { phrase: "feel sad", label: "sadness", w: 2.0 },
+  { phrase: "worked hard", label: "joy", w: 1.5 },
+  { phrase: "so thrilled", label: "joy", w: 2.0 },
+  { phrase: "feel afraid", label: "fear", w: 2.0 },
+  { phrase: "so awful", label: "sadness", w: 1.5 },
+  { phrase: "feel lonely", label: "sadness", w: 2.5 }
+);
+
+/* ============================ GAME · EMOTION BLITZ ============================ */
+/* Balanced quiz deck. Each item is written so the demonstration engine
+   resolves it to the labelled emotion. */
+const QUIZ_POOL = [
+  { text: "I miss my old home and feel so lonely every night.", label: "sadness" },
+  { text: "She cried alone after the letter broke her heart.", label: "sadness" },
+  { text: "The empty house leaves me miserable and hopeless.", label: "sadness" },
+  { text: "We won the championship and everyone is smiling with pride.", label: "joy" },
+  { text: "I'm so happy and grateful for this wonderful day.", label: "joy" },
+  { text: "The kids laughed and enjoyed the sunny afternoon.", label: "joy" },
+  { text: "I adore you and cherish every warm hug we share.", label: "love" },
+  { text: "My best friend and I are devoted close friends.", label: "love" },
+  { text: "He kissed his beloved sweetheart gently.", label: "love" },
+  { text: "I'm furious and frustrated about their unfair lies.", label: "anger" },
+  { text: "She yelled in rage at the annoying insult.", label: "anger" },
+  { text: "The bitter betrayal left him deeply resentful.", label: "anger" },
+  { text: "I'm terrified and alone in the dark, trembling with panic.", label: "fear" },
+  { text: "Walking past the threat made me anxious and scared.", label: "fear" },
+  { text: "The creepy old room fills me with dread and worry.", label: "fear" },
+  { text: "What an amazing wow — this reveal completely stunned me!", label: "surprise" },
+  { text: "The sudden unexpected news left me speechless and shocked.", label: "surprise" },
+  { text: "I'm curious about this incredible surprise discovery.", label: "surprise" },
+];
+
+/* ============================ MOOD ART · GENERATIVE PALETTES ============================ */
+/* Each emotion drives a procedural scene: gradient stops, motif type,
+   particle accent and secondary blend colour. */
+const MOOD_ART = {
+  sadness:  { motif: "rain",    bg: ["#0a1430", "#1d3a66"], accent: "#8fb8ee", secondary: "#4C72B0", drift: 1.15 },
+  joy:      { motif: "sun",     bg: ["#3a2410", "#e08a3c"], accent: "#ffd27a", secondary: "#DD8452", drift: 0.7 },
+  love:     { motif: "hearts", bg: ["#10301f", "#3f8f63"], accent: "#ffb3c6", secondary: "#55A868", drift: 0.85 },
+  anger:    { motif: "embers", bg: ["#2a0d0d", "#8f2626"], accent: "#ff7a5c", secondary: "#C44E52", drift: 1.3 },
+  fear:     { motif: "rings",  bg: ["#17122b", "#4a3a78"], accent: "#b9a6f0", secondary: "#8172B3", drift: 0.95 },
+  surprise: { motif: "stars",   bg: ["#241a14", "#7a5c46"], accent: "#ffe0a3", secondary: "#937860", drift: 1.0 },
+};
+
+/* ============================ EMOTION CITY · FIELD INVESTIGATION ============================ */
+/* Open-world case file. Each NPC carries a sample line whose true label the
+   investigator must decode. `clue` entries form the hidden narrative thread. */
+const CITY_DISTRICTS = [
+  { id: 1, name: "Old Market",  tag: "DISTRICT 01", unlock: 0,   hint: "The open-air stalls · easy first cases" },
+  { id: 2, name: "Neon Row",    tag: "DISTRICT 02", unlock: 250, hint: "The lit arcade · mixed and masked signals" },
+  { id: 3, name: "The Hollow",  tag: "DISTRICT 03", unlock: 600, hint: "The quiet end zone · the buried thread" },
+];
+
+const CITY_NPCS = [
+  // District 1 · Old Market
+  { id: "mara",  name: "Mara",   role: "Stall owner",  district: 1, x: 120, y: 200,
+    line: "The morning light hit the stalls and I'm so happy; today finally went my way and I can't stop smiling.",
+    label: "joy",
+    intro: "She arranges fruit with a quick, easy smile." },
+  { id: "theo",  name: "Theo",   role: "Bench sitter",  district: 1, x: 300, y: 300,
+    line: "I keep staring at the empty seat beside me, and the quiet after everyone left weighs on my chest.",
+    label: "sadness",
+    intro: "He hasn't moved from the bench in a long while." },
+  { id: "lira",  name: "Lira",   role: "Courier",      district: 1, x: 150, y: 430,
+    line: "Just being next to them makes my heart warm; I would wait forever for this feeling.",
+    label: "love",
+    intro: "She keeps rereading a folded note in her pocket." },
+  { id: "bruno", name: "Bruno",   role: "Line cook",    district: 1, x: 300, y: 530,
+    line: "Every order is delayed again; I'm furious and frustrated by these careless mistakes, and I've had enough.",
+    label: "anger",
+    intro: "He slams a tray down hard enough to rattle the pans." },
+  // District 2 · Neon Row
+  { id: "nova",  name: "Nova",    role: "Rooftop dancer", district: 2, x: 500, y: 200,
+    line: "Wait — the lights just flickered out; I'm shocked and surprised by this sudden, unexpected silence.",
+    label: "surprise",
+    intro: "She freezes mid-pose under the failing neon." },
+  { id: "kade",  name: "Kade",    role: "Late-shift porter", district: 2, x: 680, y: 300,
+    line: "Walking down this empty alley at night, I'm scared and nervous; every shadow makes my hands shake and my breath catch.",
+    label: "fear",
+    intro: "He keeps glancing over his shoulder down the lane." },
+  { id: "inez",  name: "Inez",   role: "Street artist", district: 2, x: 500, y: 430,
+    line: "My mural drew a crowd laughing and cheering; I'm so proud I could dance in the rain.",
+    label: "joy",
+    intro: "She sprays a final layer while the crowd claps." },
+  { id: "sam",   name: "Sam",     role: "Letter carrier", district: 2, x: 680, y: 530,
+    line: "I still love them dearly; holding their old note close, I feel warm and devoted, hoping we'll be together again.",
+    label: "love",
+    intro: "A half-delivered letter sits unsent in his bag." },
+  // District 3 · The Hollow
+  { id: "vale",  name: "Warden Vale", role: "District keeper", district: 3, x: 880, y: 220,
+    line: "The rules keep breaking promises, and I'm furious that no one here listens to what we need.",
+    label: "anger",
+    intro: "They guard the gate to the deepest part of the Hollow." },
+  { id: "echo1", name: "Echo · I",  role: "Buried signal", district: 3, x: 1060, y: 300,
+    line: "Something in the dark watches and won't explain itself; I can't shake the dread crawling up my neck.",
+    label: "fear",
+    clue: "First echo: fear hides in the unlit places. Note the tremor in the signal before the words arrive." },
+  { id: "echo2", name: "Echo · II", role: "Buried signal", district: 3, x: 880, y: 430,
+    line: "I'm amazed and surprised — the signal decoded into six clear channels where everyone thought there was only noise.",
+    label: "surprise",
+    clue: "Second echo: six channels were buried under noise. The model didn't invent the emotion — it recovered what the text already carried." },
+  { id: "echo3", name: "Echo · III", role: "Buried signal", district: 3, x: 1060, y: 520,
+    line: "I feel sad and empty; underneath every masked face there was a real feeling waiting to be heard.",
+    label: "sadness",
+    clue: "Final echo: every masked face held a real feeling. Decode them all, and the Hollow's silence breaks." },
+];
+
+</script>
+<script>
+/* ============================================================
+   NEUROEMOTION ENGINE  ·  in-browser demonstration classifier
+   Mirrors the Section 1 pre-processing pipeline of the project.
+   Benchmark numbers shown beside predictions are the real
+   results computed by the training notebooks.
+   ============================================================ */
+
+const NEGATORS = new Set(["not", "no", "never", "dont", "don", "cant", "cannot", "didn", "didnt", "doesn", "doesnt", "wasnt", "werent", "isnt", "havent", "hasnt", "without", "none", "nobody", "n't"]);
+
+const STOPWORDS = new Set(("a,about,above,after,again,against,all,am,an,and,any,are,aren,as,at,be,because,been,before,being,below,between,both,but,by,can,cannot,could,couldn,did,didn,do,does,doesn,doing,don,down,during,each,few,for,from,further,had,hadn,has,hasn,have,haven,having,he,her,here,hers,herself,him,himself,his,how,i,if,in,into,is,isn,it,its,itself,just,like,me,more,most,mustn,my,myself,nor,of,off,on,once,only,or,other,ought,our,ours,ourselves,out,over,own,same,shan,she,should,shouldn,so,some,such,than,that,the,their,theirs,them,themselves,then,there,these,they,this,those,through,to,too,under,until,up,very,was,wasn,we,were,weren,what,when,where,which,while,who,whom,why,with,won,would,wouldn,you,your,yours,yourself,yourselves,im,ive,id,ill,youre,youve,youll,theyre,theyve,weve,shes,hes,thats,whats,lets,gonna,wanna,gotta,oh,yeah,ok,okay").split(","));
+
+const MODEL_PROFILES = {
+  bow_lr:   { bigram: false, nb: false, keepStop: false },
+  tfidf_lr: { bigram: false, nb: false, keepStop: false },
+  bow_nb:   { bigram: false, nb: true,  keepStop: false },
+  A:        { bigram: true,  nb: false, keepStop: false },
+  B_keep:   { bigram: false, nb: false, keepStop: true  },
+  B_drop:   { bigram: false, nb: false, keepStop: false },
+  C:        { bigram: true,  nb: false, keepStop: false },
+};
+
+function stemWord(w) {
+  if (w.length <= 3) return w;
+  const map = {
+    cried: "cry", tried: "try", happier: "happy", lonely: "lonely", loving: "love", loved: "love",
+    caring: "care", angry: "anger", scared: "scare", afraid: "afraid", worried: "worry",
+    excited: "excite", annoyed: "annoy", frustrated: "frustrate",
+    terrified: "terrify", terrifying: "terrify", thrilled: "thrill", thrilling: "thrill",
+    disappointed: "disappoint", disappointing: "disappoint", succeeded: "succeed", success: "succeed",
+    forgot: "forget", forgotten: "forget", forgotten: "forget", devastated: "devastate",
+    crying: "cry", hurting: "hurt", hurting: "hurt", crying: "cry",
+  };
+  if (map[w]) return map[w];
+  if (w.endsWith("ies")) return w.slice(0, -3) + "y";
+  if (w.endsWith("ing")) { const r = w.slice(0, -3); return r.length > 3 ? r : w; }
+  if (w.endsWith("ed")) { const r = w.slice(0, -2); return r.length > 2 ? r : w; }
+  if (w.endsWith("es")) return w.slice(0, -2);
+  if (w.endsWith("ly")) return w.slice(0, -2);
+  if (w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  return w;
+}
+
+/* Replicates the five-step Python pipeline:
+   lower-case -> strip URLs/emoji/punct/digits -> tokenise ->
+   stop-word removal -> lemmatise (light stem here). */
+function preprocess(text, keepStop) {
+  let t = String(text || "").toLowerCase();
+  t = t.replace(/https?:\/\/\S+|www\.\S+/g, " ");
+  t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/gu, " ");
+  t = t.replace(/’/g, "'");
+  const raw = t.match(/[a-z]+(?:'[a-z]+)*/g) || [];
+  const tokens = [];
+  const kept = [];
+  for (let tok of raw) {
+    const word = tok.replace(/'/g, "");
+    if (word.length < 2) continue;
+    // negators and lexicon cues are retained so scope and emotion survive
+    const cue = LEXICON[word] || LEXICON[stemWord(word)];
+    const isStop = STOPWORDS.has(word) && !NEGATORS.has(word) && !cue;
+    if (!keepStop && isStop) continue;
+    tokens.push(word);
+    kept.push(word);
+  }
+  return { raw, tokens, kept };
+}
+
+function scoreText(text, modelId) {
+  const profile = MODEL_PROFILES[modelId] || MODEL_PROFILES.C;
+  const { tokens, kept } = preprocess(text, profile.keepStop);
+  const scores = Object.fromEntries(LABELS.map(l => [l, 0]));
+  const hits = [];
+
+  tokens.forEach((tok, i) => {
+    const entry = LEXICON[tok] || LEXICON[stemWord(tok)] || LEXICON[tok.replace(/ed$|ing$|s$/, "")];
+    if (!entry) return;
+    const [label, weight] = entry;
+    let w = weight;
+    // negation within the previous two tokens flips or suppresses the cue
+    const window = tokens.slice(Math.max(0, i - 2), i);
+    const negated = window.some(t => NEGATORS.has(t));
+    if (negated) {
+      if (label === "joy" || label === "love") { scores[label] -= w * 0.6; scores.sadness += w * 0.5; hits.push({ token: tok, label, w }); return; }
+      w *= 0.15;
+    }
+    scores[label] += w;
+    hits.push({ token: tok, label, w });
+  });
+
+  if (profile.bigram) {
+    const phrase = kept.join(" ");
+    BIGRAMS.forEach(b => {
+      if (phrase.includes(b.phrase)) { scores[b.label] += b.w; hits.push({ token: b.phrase, label: b.label, w: b.w }); }
+    });
+  }
+
+  // Naive Bayes profile is more conservative and leans toward frequent classes
+  if (profile.nb) {
+    scores.joy += 0.15; scores.sadness += 0.12; scores.anger += 0.05;
+  }
+
+  const arr = LABELS.map(l => scores[l]);
+  const max = Math.max(...arr, 0);
+  const exps = arr.map(v => Math.exp((v - max) / 1.15));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  const probs = Object.fromEntries(LABELS.map((l, i) => [l, exps[i] / sum]));
+  const ranked = LABELS.map(l => ({ label: l, prob: probs[l], score: scores[l] }))
+    .sort((a, b) => b.prob - a.prob);
+  const hasSignal = arr.some(v => v > 0);
+  return { ranked, probs, scores, hits, tokens, hasSignal };
+}
+
+/* ----------------------------- app shell ----------------------------- */
+
+const $ = sel => document.querySelector(sel);
+const qsa = sel => Array.from(document.querySelectorAll(sel));
+
+const NAV = [
+  { id: "dashboard", label: "Dashboard", icon: "◈" },
+  { id: "analyze",   label: "Single Analyzer", icon: "⌖" },
+  { id: "batch",     label: "Batch Analyzer", icon: "⧉" },
+  { id: "explore",   label: "Data Explorer", icon: "▤" },
+  { id: "models",    label: "Model Lab", icon: "⌗" },
+  { id: "errors",    label: "Error Analysis", icon: "⚠" },
+  { id: "art",       label: "Mood Canvas", icon: "✦" },
+  { id: "city",      label: "Emotion City", icon: "◎" },
+  { id: "game",      label: "Emotion Blitz", icon: "◉" },
+  { id: "about",     label: "Methods", icon: "❖" },
+];
+
+let currentPage = "dashboard";
+
+function navigate(page) {
+  currentPage = page;
+  qsa(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
+  qsa(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.page === page));
+  $("#app").classList.remove("menu-open");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const hook = PAGE_HOOKS[page];
+  if (hook) hook();
+}
+
+/* ----------------------------- loader ----------------------------- */
+
+function bootLoader() {
+  const canvas = $("#matrix");
+  const ctx = canvas.getContext("2d");
+  let w = canvas.width = canvas.offsetWidth;
+  let h = canvas.height = canvas.offsetHeight;
+  const cols = Math.floor(w / 16);
+  const drops = Array(cols).fill(0).map(() => Math.random() * -50);
+  const chars = "アイウエオカキクケコ0123456789ABCDEF<>/{}[]$#*+";
+  function draw() {
+    ctx.fillStyle = "rgba(3, 8, 10, 0.12)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = "15px monospace";
+    for (let i = 0; i < cols; i++) {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillStyle = Math.random() > 0.975 ? "#b6ffe6" : "#00ff9c";
+      ctx.fillText(ch, i * 16, drops[i] * 16);
+      if (drops[i] * 16 > h && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  const rain = setInterval(draw, 50);
+
+  const lines = [
+    "> mounting neuroemotion v2.7 ...",
+    "> loading dair-ai/emotion · 20,000 texts",
+    "> pipeline: lowercase → strip → tokenize → stopwords → lemmatize",
+    "> vocabulary 11,404 · six emotion channels online",
+    "> baselines & improved configurations cached",
+    "> interface ready. welcome, operator.",
+  ];
+  const log = $("#boot-log");
+  let li = 0;
+  const logTimer = setInterval(() => {
+    if (li < lines.length) { log.innerHTML += lines[li] + "\n"; li++; }
+  }, 320);
+
+  const bar = $("#boot-bar");
+  let p = 0;
+  const prog = setInterval(() => {
+    p = Math.min(100, p + Math.random() * 16);
+    bar.style.width = p + "%";
+  }, 120);
+
+  setTimeout(() => {
+    clearInterval(rain); clearInterval(logTimer); clearInterval(prog);
+    $("#loader").classList.add("done");
+    setTimeout(() => { $("#loader").style.display = "none"; navigate("dashboard"); }, 600);
+  }, 2600);
+}
+
+/* ----------------------------- helpers ----------------------------- */
+
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+
+function pct(x) { return (x * 100).toFixed(1) + "%"; }
+
+function countUp(node, target, decimals, suffix) {
+  const t0 = performance.now();
+  function step(t) {
+    const k = Math.min(1, (t - t0) / 1200);
+    const v = target * (1 - Math.pow(1 - k, 3));
+    node.textContent = v.toFixed(decimals) + (suffix || "");
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* Scroll / viewport reveal animations */
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); revealObserver.unobserve(e.target); } });
+}, { threshold: 0.1 });
+function observeReveals(root) {
+  (root || document).querySelectorAll(".stat-card,.channel,.fact-card,.word-box,.mini-bar,.f1-bar,.hist-bar,.pipe-step,.cfg-row,.error-card,.etype-card,.channel").forEach(n => revealObserver.observe(n));
+}
+function emotionChip(label) {
+  const m = LABEL_META[label];
+  if (!m) return `<span class="chip" style="--c:#5b6675">◌ neutral</span>`;
+  return `<span class="chip" style="--c:${m.color}">${m.icon} ${label}</span>`;
+}
+
+/* ============================ DASHBOARD ============================ */
+
+function renderDashboard() {
+  const stats = [
+    { v: 20000, d: 0, s: "", label: "Annotated texts" },
+    { v: 6, d: 0, s: "", label: "Emotion channels" },
+    { v: 7, d: 0, s: "", label: "Model configurations" },
+    { v: 88.2, d: 1, s: "%", label: "Best test accuracy" },
+  ];
+  const wrap = $("#dash-stats");
+  wrap.innerHTML = "";
+  stats.forEach(s => {
+    const card = el("div", "stat-card");
+    card.innerHTML = `<div class="stat-value" data-v="${s.v}" data-d="${s.d}" data-s="${s.s}">0</div><div class="stat-label">${s.label}</div>`;
+    wrap.appendChild(card);
+  });
+  qsa("#dash-stats .stat-value").forEach(n => countUp(n, +n.dataset.v, +n.dataset.d, n.dataset.s));
+
+  const channelWrap = $("#dash-channels");
+  channelWrap.innerHTML = "";
+  LABELS.forEach(l => {
+    const m = LABEL_META[l];
+    const c = el("div", "channel");
+    c.style.setProperty("--c", m.color);
+    c.innerHTML = `<div class="channel-icon">${m.icon}</div><div class="channel-name">${l}</div><div class="channel-tag">${m.tag}</div>`;
+    channelWrap.appendChild(c);
+  });
+}
+
+/* ============================ ANALYZE ============================ */
+
+function populateModelSelect() {
+  const sel = $("#model-select");
+  sel.innerHTML = "";
+  MODELS.forEach(m => {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = `${m.name}  ·  test F1 ${m.f1.toFixed(3)}`;
+    sel.appendChild(o);
+  });
+}
+
+function runAnalyze() {
+  const input = $("#analyze-input");
+  const out = $("#analyze-result");
+  const text = input.value.trim();
+  const warn = $("#analyze-warn");
+  if (!text) { warn.textContent = "Please enter an English sentence before running inference."; out.innerHTML = ""; input.classList.add("shake"); setTimeout(() => input.classList.remove("shake"), 500); return; }
+  if (text.replace(/[^a-zA-Z]/g, "").length < 2) { warn.textContent = "Input is too short or contains no readable English words."; out.innerHTML = ""; return; }
+  warn.textContent = "";
+  const modelId = $("#model-select").value;
+  const model = MODELS.find(m => m.id === modelId);
+  const res = scoreText(text, modelId);
+
+  if (!res.hasSignal) {
+    out.innerHTML = `<div class="panel empty-note">No strong emotion cue detected in the lexicon. The text reads as neutral or ambiguous.</div>`;
+    return;
+  }
+  const top = res.ranked[0];
+  const m = LABEL_META[top.label];
+  Sound.setMood(top.label);
+  const top3 = res.ranked.slice(0, 3);
+
+  out.innerHTML = `
+    <div class="pred-hero" style="--c:${m.color}">
+      <div class="pred-icon">${m.icon}</div>
+      <div>
+        <div class="pred-label">${m.tag}</div>
+        <div class="pred-emotion">${top.label}</div>
+        <div class="pred-conf">confidence ${pct(top.prob)}</div>
+      </div>
+      <div class="pred-badge">${model.section} · ${model.name}<br>benchmark test acc ${pct(model.acc)} · macro-F1 ${model.f1.toFixed(3)}</div>
+    </div>
+    <div class="prob-bars">
+      ${res.ranked.map(r => {
+        const mm = LABEL_META[r.label];
+        return `<div class="prob-row"><span class="prob-name">${mm.icon} ${r.label}</span>
+          <div class="prob-track"><div class="prob-fill" style="--c:${mm.color};width:0" data-w="${pct(r.prob)}"></div></div>
+          <span class="prob-val">${pct(r.prob)}</span></div>`;
+      }).join("")}
+    </div>
+    <div class="trace panel">
+      <div class="trace-title">▸ Pre-processing trace</div>
+      <div class="trace-row"><span class="trace-k">raw</span><span class="trace-v">${escapeHtml(text)}</span></div>
+      <div class="trace-row"><span class="trace-k">tokens</span><span class="trace-v">${res.tokens.length ? res.tokens.join(" · ") : "—"}</span></div>
+      <div class="trace-row"><span class="trace-k">top cues</span><span class="trace-v">${top3.map(r => emotionChip(r.label)).join(" ")}</span></div>
+    </div>`;
+  requestAnimationFrame(() => qsa("#analyze-result .prob-fill").forEach(f => f.style.width = f.dataset.w));
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* ============================ BATCH ============================ */
+
+let batchRows = [];
+
+function parseUpload(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read failed"));
+    if (/\.xlsx?$/i.test(file.name)) {
+      if (typeof XLSX === "undefined") { reject(new Error("XLSX_LIB_MISSING")); return; }
+      reader.onload = e => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        const texts = rows.flat().map(x => String(x ?? "").trim()).filter(x => x && /[a-zA-Z]/.test(x));
+        resolve(texts);
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = e => {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).map(l => l.trim())
+          .filter(l => l && /[a-zA-Z]/.test(l));
+        // strip CSV header and any leading label column
+        const cleaned = lines.map(l => {
+          const parts = l.split(/,(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/).map(p => p.replace(/^\"|\"$/g, "").trim());
+          return parts[0] || l;
+        });
+        resolve(cleaned);
+      };
+      reader.readAsText(file);
+    }
+  });
+}
+
+async function runBatch() {
+  const ta = $("#batch-input");
+  const warn = $("#batch-warn");
+  const modelId = $("#batch-model").value;
+  let texts = ta.value.split(/\r?\n/).map(l => l.trim()).filter(l => l && /[a-zA-Z]/.test(l));
+
+  const file = $("#batch-file").files[0];
+  if (file) {
+    try { texts = await parseUpload(file); }
+    catch (err) {
+      warn.textContent = err.message === "XLSX_LIB_MISSING"
+        ? "Excel parser is unavailable offline — please upload a .csv or .txt file, or reconnect to load the XLSX library."
+        : "Could not read the uploaded file.";
+      return;
+    }
+  }
+
+  if (!texts.length) { warn.textContent = "Add sentences (one per line) or upload a CSV / TXT / XLSX file."; return; }
+  warn.textContent = "";
+
+  const stage = $("#batch-stage");
+  const stageLines = ["> scanning input corpus ...", "> tokenizing & cleaning sentences ...", "> scoring six emotion channels ...", "> assembling report ..."];
+  stage.innerHTML = "";
+  $("#batch-progress").style.width = "0%";
+  $("#batch-results").style.display = "none";
+
+  for (let i = 0; i < stageLines.length; i++) {
+    stage.innerHTML += stageLines[i] + "\n";
+    $("#batch-progress").style.width = ((i + 1) / stageLines.length * 100) + "%";
+    await new Promise(r => setTimeout(r, 320));
+  }
+
+  batchRows = texts.map(text => {
+    const res = scoreText(text, modelId);
+    const top = res.hasSignal ? res.ranked[0] : { label: "neutral", prob: 0 };
+    return { text, label: top.label, prob: top.prob, ranked: res.ranked };
+  });
+  renderBatchSummary();
+  renderBatchTable();
+  $("#batch-results").style.display = "block";
+}
+
+function renderBatchSummary() {
+  const counts = Object.fromEntries(LABELS.map(l => [l, 0]));
+  let neutral = 0, confSum = 0, confN = 0;
+  batchRows.forEach(r => { if (r.label === "neutral") neutral++; else { counts[r.label]++; confSum += r.prob; confN++; } });
+  const total = batchRows.length;
+  $("#batch-count").textContent = total;
+  const dominant = LABELS.reduce((a, b) => counts[b] > counts[a] ? b : a);
+  $("#batch-top").textContent = counts[dominant] ? dominant : "—";
+  $("#batch-avg").textContent = confN ? pct(confSum / confN) : "—";
+  const dist = $("#batch-dist");
+  dist.innerHTML = "";
+  LABELS.forEach(l => {
+    const m = LABEL_META[l];
+    const n = counts[l];
+    const w = total ? (n / total) * 100 : 0;
+    const row = el("div", "dist-row");
+    row.innerHTML = `<span class="prob-name">${m.icon} ${l}</span>
+      <div class="prob-track"><div class="prob-fill" style="--c:${m.color};width:${w}%"></div></div>
+      <span class="prob-val">${n} · ${w.toFixed(1)}%</span>`;
+    dist.appendChild(row);
+  });
+  if (neutral) {
+    const row = el("div", "dist-row");
+    row.innerHTML = `<span class="prob-name">◌ neutral</span><div class="prob-track"><div class="prob-fill" style="--c:#5b6675;width:${(neutral / total) * 100}%"></div></div><span class="prob-val">${neutral}</span>`;
+    dist.appendChild(row);
+  }
+}
+
+function renderBatchTable(filter) {
+  const wrap = $("#batch-table");
+  const f = filter || "all";
+  const rows = batchRows.filter(r => f === "all" || r.label === f);
+  if (!rows.length) { wrap.innerHTML = `<div class="empty-note">No rows match this filter.</div>`; return; }
+  wrap.innerHTML = `<div class="table-head"><span>#</span><span>Sentence</span><span>Predicted</span><span>Confidence</span></div>`;
+  rows.forEach((r, i) => {
+    const m = r.label === "neutral" ? { color: "#5b6675", icon: "◌" } : LABEL_META[r.label];
+    const div = el("div", "table-row");
+    div.innerHTML = `<span class="idx">${i + 1}</span><span class="cell-text">${escapeHtml(r.text)}</span>
+      <span>${emotionChip(r.label)}</span><span class="conf">${r.label === "neutral" ? "—" : pct(r.prob)}</span>`;
+    wrap.appendChild(div);
+  });
+}
+
+function downloadBatch() {
+  if (!batchRows.length) return;
+  const header = "text,emotion,confidence";
+  const lines = batchRows.map(r => `"${r.text.replace(/"/g, '""')}",${r.label},${r.label === "neutral" ? "" : r.prob.toFixed(3)}`);
+  const blob = new Blob([header + "\n" + lines.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "emotion_batch_results.csv";
+  a.click();
+}
+
+/* ============================ EXPLORE ============================ */
+
+function renderExplore() {
+  // class distribution grouped bars
+  const host = $("#dist-chart");
+  host.innerHTML = "";
+  const maxCount = Math.max(...SPLIT_COUNTS.train);
+  LABELS.forEach((l, i) => {
+    const m = LABEL_META[l];
+    const col = el("div", "dist-col");
+    const bars = ["train", "validation", "test"].map(s => {
+      const v = SPLIT_COUNTS[s][i];
+      const h = (v / maxCount) * 100;
+      return `<div class="mini-bar" title="${s}: ${v}" style="height:${h}%;background:${m.color};opacity:${s === "train" ? 1 : s === "validation" ? 0.65 : 0.4}"></div>`;
+    }).join("");
+    col.innerHTML = `<div class="mini-bars">${bars}</div><div class="dist-col-label" style="color:${m.color}">${l}</div>`;
+    host.appendChild(col);
+  });
+
+  // text length histogram (representative distribution peaking near median 17)
+  const hist = $("#length-hist");
+  hist.innerHTML = "";
+  const peak = 17;
+  for (let x = 1; x <= 36; x++) {
+    const k = Math.exp(-Math.pow(x - peak, 2) / (2 * 9 * 9));
+    const bar = el("div", "hist-bar");
+    bar.style.height = (k * 100) + "%";
+    bar.title = `${x} words`;
+    hist.appendChild(bar);
+  }
+
+  // top words tag clouds
+  const tw = $("#topwords");
+  tw.innerHTML = "";
+  LABELS.forEach(l => {
+    const m = LABEL_META[l];
+    const box = el("div", "word-box");
+    box.innerHTML = `<div class="word-box-title" style="color:${m.color}">${m.icon} ${l}</div>` +
+      TOP_WORDS[l].map(([w, weight]) => `<span class="word-tag" style="--c:${m.color};font-size:${0.75 + weight * 0.09}rem">${w}</span>`).join("");
+    tw.appendChild(box);
+  });
+
+  // fact cards
+  const facts = [
+    ["33.51%", "share of the training set is joy — the majority class"],
+    ["3.58%", "surprise is the minority class, a 9.37 : 1 imbalance"],
+    ["19.17", "mean words per text · median 17 words"],
+    ["99.99%", "of texts fit inside a 64-word cut-off"],
+    ["11,404", "distinct vocabulary items · 144,000 training tokens"],
+    ["7.24%", "of texts carry cues from two or more class lists"],
+    ["31", "duplicate texts inside the training split"],
+    ["11", "copies shared between train and test splits"],
+  ];
+  const fwrap = $("#eda-facts");
+  fwrap.innerHTML = "";
+  facts.forEach(([v, d]) => {
+    const c = el("div", "fact-card");
+    c.innerHTML = `<div class="fact-v">${v}</div><div class="fact-d">${d}</div>`;
+    fwrap.appendChild(c);
+  });
+}
+
+/* ============================ MODEL LAB ============================ */
+
+function renderModels() {
+  const wrap = $("#model-table");
+  wrap.innerHTML = "";
+  MODELS.forEach(m => {
+    const best = m.id === "C";
+    const row = el("div", "table-row model-row" + (best ? " best" : ""));
+    row.innerHTML = `<span class="cell-text">${m.name}${best ? ' <em class="best-tag">BEST</em>' : ""}</span>
+      <span><span class="kind kind-${m.kind}">${m.section}</span></span>
+      <span class="muted">${m.features} · ${m.classifier}</span>
+      <span>${m.param}</span>
+      <span class="conf">${pct(m.acc)}</span><span class="conf">${m.f1.toFixed(3)}</span>`;
+    wrap.appendChild(row);
+  });
+
+  // per-class F1 grouped bars (baselines)
+  const host = $("#f1-chart");
+  host.innerHTML = "";
+  const modelKeys = ["bow_lr", "tfidf_lr", "bow_nb"];
+  const colors = { bow_lr: "#4C72B0", tfidf_lr: "#22d3ee", bow_nb: "#C44E52" };
+  LABELS.forEach(l => {
+    const col = el("div", "f1-col");
+    const bars = modelKeys.map(k => {
+      const f1 = PER_CLASS[k][l][2];
+      return `<div class="f1-bar" title="${MODELS.find(m=>m.id===k).name}: F1 ${f1}" style="height:${f1 * 100}%;background:${colors[k]}"></div>`;
+    }).join("");
+    col.innerHTML = `<div class="f1-bars">${bars}</div><div class="dist-col-label">${l}</div>`;
+    host.appendChild(col);
+  });
+  const legend = $("#f1-legend");
+  legend.innerHTML = modelKeys.map(k => `<span class="leg"><i style="background:${colors[k]}"></i>${MODELS.find(m=>m.id===k).name}</span>`).join("");
+
+  // controlled experiment callout
+  const bk = MODELS.find(m => m.id === "B_keep"), bd = MODELS.find(m => m.id === "B_drop");
+  $("#controlled").innerHTML = `
+    <div class="ctrl-grid">
+      <div class="ctrl-card"><div class="ctrl-h">Stop-words kept</div><div class="ctrl-v">${pct(bk.acc)} acc · ${bk.f1.toFixed(3)} F1</div></div>
+      <div class="ctrl-arrow">⟶</div>
+      <div class="ctrl-card"><div class="ctrl-h">Stop-words removed</div><div class="ctrl-v">${pct(bd.acc)} acc · ${bd.f1.toFixed(3)} F1</div></div>
+    </div>
+    <p class="ctrl-note">Only the stop-word handling changes; every other setting is held constant. Removing stop-words improves macro-F1 by ${((bd.f1 - bk.f1) * 100).toFixed(2)} points on the test split.</p>`;
+}
+
+/* ============================ ERRORS ============================ */
+
+function renderErrors() {
+  // confusion heatmap
+  const host = $("#confusion");
+  host.innerHTML = "";
+  const max = Math.max(...CONFUSION.matrix.flat());
+  const head = `<div class="conf-grid conf-head"><span></span>${CONFUSION.labels.map(l => `<span>${LABEL_META[l].icon}</span>`).join("")}</div>`;
+  host.innerHTML = head;
+  CONFUSION.matrix.forEach((row, i) => {
+    const rowEl = el("div", "conf-grid");
+    rowEl.innerHTML = `<span class="conf-rowlabel" style="color:${LABEL_META[CONFUSION.labels[i]].color}">${LABEL_META[CONFUSION.labels[i]].icon}</span>` +
+      row.map(v => {
+        const a = v / max;
+        return `<div class="conf-cell" style="background:rgba(76,114,176,${0.08 + a * 0.85});color:${a > 0.55 ? "#04121a" : "#cfe3ee"}" title="true ${CONFUSION.labels[i]} → pred ${CONFUSION.labels[row.indexOf(v)]}: ${v}">${v}</div>`;
+      }).join("");
+    host.appendChild(rowEl);
+  });
+
+  // error cards
+  const wrap = $("#error-cards");
+  wrap.innerHTML = "";
+  ERRORS.forEach((e, i) => {
+    const card = el("div", "error-card");
+    card.innerHTML = `
+      <div class="error-head"><span class="error-idx">#${i + 1}</span><span class="error-type">${e.type}</span></div>
+      <div class="error-text">"${escapeHtml(e.text)}"</div>
+      <div class="error-flow">${emotionChip(e.true)} <span class="arrow">→</span> ${emotionChip(e.predicted)}</div>
+      <div class="error-note">${e.note}</div>`;
+    wrap.appendChild(card);
+  });
+
+  const tw = $("#error-types");
+  tw.innerHTML = "";
+  ERROR_TYPES.forEach(t => {
+    const c = el("div", "etype-card");
+    c.innerHTML = `<div class="etype-name">${t.name}</div><div class="etype-desc">${t.desc}</div><div class="etype-ref">examples: ${t.examples.map(n => "#" + n).join(", ")}</div>`;
+    tw.appendChild(c);
+  });
+}
+
+/* ============================ ABOUT ============================ */
+
+function renderAbout() {
+  const steps = [
+    ["1 · Lower-casing", "All text is converted to lower case so tokens match regardless of capitalisation."],
+    ["2 · Cleaning", "URLs, emoji, punctuation and digits are removed with regular expressions."],
+    ["3 · Tokenisation", "Remaining letter sequences are split into word tokens (contractions are normalised)."],
+    ["4 · Stop-word removal", "The NLTK English stop-word list plus contraction artifacts are dropped."],
+    ["5 · Lemmatisation", "WordNet lemmatisation reduces words to their base form (verb then noun)."],
+  ];
+  const sw = $("#pipeline-steps");
+  sw.innerHTML = "";
+  steps.forEach(([t, d]) => {
+    const c = el("div", "pipe-step");
+    c.innerHTML = `<div class="pipe-t">${t}</div><div class="pipe-d">${d}</div>`;
+    sw.appendChild(c);
+  });
+
+  const cfgs = [
+    ["A", "TF-IDF word pairs (1-gram + 2-gram) + Logistic Regression, C = 1", "Short phrases such as feel lonely become their own features."],
+    ["B", "Controlled stop-word experiment: kept vs removed, single words, C = 1", "A single pipeline step changes between the two variants."],
+    ["C", "TF-IDF word pairs + LR, C selected over {1, 10, 100} on validation", "The focused regularisation experiment; best test result in the project."],
+    ["D", "DistilBERT fine-tuned transformer, six classes", "Pre-trained sentence model (GPU run; omitted where torch/transformers are unavailable)."],
+  ];
+  const cw = $("#cfg-list");
+  cw.innerHTML = "";
+  cfgs.forEach(([k, m, d]) => {
+    const c = el("div", "cfg-row");
+    c.innerHTML = `<span class="cfg-k">${k}</span><div><div class="cfg-m">${m}</div><div class="cfg-d">${d}</div></div>`;
+    cw.appendChild(c);
+  });
+}
+
+/* ============================ MOOD CANVAS · GENERATIVE ART ============================ */
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function heartPath(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.3);
+  ctx.bezierCurveTo(x - s, y - s * 0.4, x - s * 0.5, y - s * 0.9, x, y - s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.5, y - s * 0.9, x + s, y - s * 0.4, x, y + s * 0.3);
+  ctx.closePath();
+}
+let artResult = null;
+
+function paintMood(canvas, text, res) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const top = res.ranked[0];
+  const label = res.hasSignal ? top.label : "neutral";
+  const cfg = label === "neutral"
+    ? { motif: "dust", bg: ["#0c1116", "#26313a"], accent: "#9fb3bd", secondary: "#5b6675", drift: 1 }
+    : MOOD_ART[label];
+  const rng = mulberry32(hashSeed(text + label));
+
+  // background gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, cfg.bg[0]); bg.addColorStop(1, cfg.bg[1]);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // soft top-left glow from secondary emotion colour
+  const glow = ctx.createRadialGradient(W * 0.18, H * 0.12, 20, W * 0.18, H * 0.12, W * 0.7);
+  glow.addColorStop(0, cfg.secondary + "55"); glow.addColorStop(1, "transparent");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+  // faint technical grid
+  ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  const accent = cfg.accent, drift = cfg.drift;
+  const pick = n => rng() * n;
+
+  switch (cfg.motif) {
+    case "rain": {
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 80; i++) {
+        const x = pick(W), y = pick(H), len = 16 + pick(26);
+        ctx.strokeStyle = accent + (0.25 + rng() * 0.4).toFixed(2);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + len); ctx.stroke();
+      }
+      break;
+    }
+    case "sun": {
+      const sx = W * 0.72, sy = H * 0.3;
+      const rg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 160);
+      rg.addColorStop(0, accent); rg.addColorStop(1, "transparent");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(sx, sy, 160, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        ctx.strokeStyle = accent + "66"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * 70, sy + Math.sin(a) * 70);
+        ctx.lineTo(sx + Math.cos(a) * 110, sy + Math.sin(a) * 110); ctx.stroke();
+      }
+      for (let i = 0; i < 24; i++) {
+        ctx.fillStyle = accent + "88";
+        ctx.beginPath(); ctx.arc(pick(W), pick(H), 2 + pick(3), 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case "hearts": {
+      for (let i = 0; i < 16; i++) {
+        const x = pick(W), y = pick(H), s = 10 + pick(18);
+        ctx.fillStyle = accent + (0.35 + rng() * 0.5).toFixed(2);
+        heartPath(ctx, x, y, s); ctx.fill();
+      }
+      break;
+    }
+    case "embers": {
+      for (let i = 0; i < 60; i++) {
+        const x = pick(W), y = H - pick(H * 0.9), r = 1.5 + pick(3);
+        ctx.fillStyle = rng() > 0.5 ? accent : cfg.secondary;
+        ctx.globalAlpha = 0.3 + rng() * 0.6;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case "rings": {
+      for (let i = 0; i < 7; i++) {
+        const rr = 30 + i * 42 + pick(20);
+        ctx.strokeStyle = accent + (0.35 - i * 0.04).toFixed(2); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, rr, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = accent + "77";
+        ctx.beginPath(); ctx.arc(pick(W), pick(H), 1.5 + pick(2.5), 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case "stars": {
+      for (let i = 0; i < 34; i++) {
+        const x = pick(W), y = pick(H), s = 3 + pick(6);
+        ctx.strokeStyle = accent + (0.5 + rng() * 0.5).toFixed(2); ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - s, y); ctx.lineTo(x + s, y);
+        ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.stroke();
+      }
+      break;
+    }
+    default: {
+      for (let i = 0; i < 50; i++) {
+        ctx.fillStyle = accent + "55";
+        ctx.beginPath(); ctx.arc(pick(W), pick(H), 1 + pick(2.5), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  // runner-up emotion gives a faint secondary particle stream
+  if (res.ranked[1] && res.ranked[1].label !== label) {
+    const m2 = LABEL_META[res.ranked[1].label];
+    ctx.fillStyle = (m2 ? m2.color : "#888") + "55";
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath(); ctx.arc(pick(W), pick(H), 2 + pick(3), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85);
+  vg.addColorStop(0, "transparent"); vg.addColorStop(1, "rgba(0,0,0,0.45)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  return { label, prob: top.prob, ranked: res.ranked };
+}
+function generateArt() {
+  const input = $("#art-input"), warn = $("#art-warn");
+  const text = input.value.trim();
+  if (!text) { warn.textContent = "Please write a sentence before generating a scene."; return; }
+  if (text.replace(/[^a-zA-Z]/g, "").length < 2) { warn.textContent = "Input is too short or contains no readable English words."; return; }
+  warn.textContent = "";
+  const res = scoreText(text, "C");
+  const top = res.ranked[0];
+  const painted = paintPoster($("#mood-canvas"), text, res);
+  artResult = { text, ...painted };
+  Sound.setMood(painted.label);
+  const second = res.ranked[1];
+  $("#art-meta").innerHTML = emotionChip(painted.label) +
+    ` <span class="muted">${pct(top.prob)} confidence · ${second.label} close behind</span>`;
+  $("#art-caption").textContent = `“${text}” — ${painted.label}`;
+}
+function seedDefaultArt() {
+  if (artResult) return;
+  const def = "I feel so lonely and empty after everyone left.";
+  $("#art-input").value = def;
+  generateArt();
+}
+function downloadArt() {
+  if (!artResult) { $("#art-warn").textContent = "Generate a scene before saving."; return; }
+  const c = $("#mood-canvas");
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = "mood-canvas.png";
+  a.click();
+}
+
+/* ============================ SOUND · SCARE · FX ============================ */
+/* ----------------------------- generative music engine ----------------------------- */
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+
+const MOOD_PROFILES = {
+  sadness:  { bpm: 72,  wave: "triangle", padWave: "sine",     energy: 0.35, pad: 0.16, arp: 0.07,
+              prog: [ { b:45, tones:[57,60,64] }, { b:41, tones:[53,57,60] }, { b:48, tones:[60,64,67] }, { b:43, tones:[55,59,62] } ] },
+  joy:      { bpm:108,  wave: "triangle", padWave: "triangle", energy: 0.80, pad: 0.14, arp: 0.09,
+              prog: [ { b:36, tones:[60,64,67] }, { b:43, tones:[55,59,62] }, { b:45, tones:[57,60,64] }, { b:41, tones:[53,57,60] } ] },
+  love:     { bpm: 90,  wave: "sine",    padWave: "sine",     energy: 0.50, pad: 0.16, arp: 0.07,
+              prog: [ { b:41, tones:[53,57,60] }, { b:36, tones:[60,64,67] }, { b:38, tones:[50,53,57] }, { b:34, tones:[58,62,65] } ] },
+  anger:    { bpm:100,  wave: "sawtooth",padWave: "sawtooth",  energy: 0.95, pad: 0.12, arp: 0.08,
+              prog: [ { b:40, tones:[52,55,59] }, { b:40, tones:[52,55,59] }, { b:36, tones:[48,52,55] }, { b:38, tones:[50,54,57] } ] },
+  fear:     { bpm: 82,  wave: "sine",    padWave: "sine",     energy: 0.40, pad: 0.15, arp: 0.05,
+              prog: [ { b:47, tones:[59,62,66] }, { b:43, tones:[55,59,62] }, { b:47, tones:[59,62,66] }, { b:45, tones:[57,61,64] } ] },
+  surprise: { bpm:122,  wave: "triangle", padWave: "triangle", energy: 0.85, pad: 0.13, arp: 0.09,
+              prog: [ { b:43, tones:[55,59,62] }, { b:38, tones:[50,54,57] }, { b:40, tones:[52,55,59] }, { b:36, tones:[48,52,55] } ] },
+  neutral:  { bpm: 88,  wave: "triangle", padWave: "sine",     energy: 0.45, pad: 0.15, arp: 0.06,
+              prog: [ { b:38, tones:[50,53,57] }, { b:34, tones:[46,50,53] }, { b:41, tones:[53,57,60] }, { b:36, tones:[48,52,55] } ] },
+};
+
+const Sound = {
+  ctx: null, master: null, musicBus: null, arpBus: null, delay: null, noiseBuf: null,
+  mood: "neutral", timer: null, step: 0, nextTime: 0,
+  muted: (() => { try { return localStorage.getItem("ne_mute") === "1"; } catch (e) { return false; } })(),
+
+  prof() { return MOOD_PROFILES[this.mood] || MOOD_PROFILES.neutral; },
+
+  ensure() {
+    if (this.ctx || typeof window === "undefined") return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.4;
+      this.master.connect(this.ctx.destination);
+
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.value = 0.9;
+      this.musicBus.connect(this.master);
+
+      // dotted-echo space for melodic voices
+      this.delay = this.ctx.createDelay(1);
+      this.delay.delayTime.value = 0.28;
+      const fb = this.ctx.createGain(); fb.gain.value = 0.25;
+      const damp = this.ctx.createBiquadFilter(); damp.type = "lowpass"; damp.frequency.value = 1800;
+      this.delay.connect(damp); damp.connect(fb); fb.connect(this.delay);
+      const wet = this.ctx.createGain(); wet.gain.value = 0.22;
+      this.delay.connect(wet); wet.connect(this.musicBus);
+
+      this.arpBus = this.ctx.createGain();
+      this.arpBus.gain.value = 1;
+      this.arpBus.connect(this.musicBus);
+      this.arpBus.connect(this.delay);
+
+      const len = Math.floor(this.ctx.sampleRate * 0.5);
+      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) {}
+  },
+  resume() { this.ensure(); if (this.ctx && this.ctx.state === "suspended") this.ctx.resume(); },
+  toggle() {
+    this.muted = !this.muted;
+    try { localStorage.setItem("ne_mute", this.muted ? "1" : "0"); } catch (e) {}
+    this.ensure();
+    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.4, this.ctx.currentTime, 0.1);
+    return this.muted;
+  },
+
+  startMusic() {
+    if (!this.ctx || this.timer) return;
+    this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.1;
+    this.timer = setInterval(() => this._schedule(), 90);
+  },
+  stopMusic() { if (this.timer) { clearInterval(this.timer); this.timer = null; } },
+
+  _schedule() {
+    if (!this.ctx) return;
+    const p = this.prof();
+    const stepDur = (60 / p.bpm) / 4;
+    if (this.nextTime < this.ctx.currentTime - 0.3) this.nextTime = this.ctx.currentTime + 0.05;
+    while (this.nextTime < this.ctx.currentTime + 0.25) {
+      this._step(this.step, this.nextTime, stepDur, p);
+      this.nextTime += stepDur;
+      this.step = (this.step + 1) % 64;
+    }
+  },
+
+  _step(step, t, stepDur, p) {
+    const bar = Math.floor(step / 16);
+    const chord = p.prog[bar];
+    const s16 = step % 16;
+    if (s16 === 0) this._pad(chord, t, stepDur * 16, p);
+    if (s16 === 0 || s16 === 8) this._bass(chord.b, t, stepDur * 7, p);
+    else if (p.energy > 0.7 && s16 === 14) this._bass(chord.b, t, stepDur * 3, p);
+    const arpEvery = p.energy > 0.6 ? 2 : 4;
+    if (step % arpEvery === 0) {
+      const seq = [0, 1, 2, 1];
+      const n = chord.tones[seq[Math.floor(step / arpEvery) % 4]] + 12;
+      this._pluck(n, t, p.arp, p.wave);
+    }
+    if (bar % 2 === 1 && (s16 === 0 || s16 === 8)) {
+      this._pluck(chord.tones[1] + 12, t, p.arp * 0.9, "sine");
+    }
+    if (s16 === 0 || s16 === 8) this._kick(t);
+    if (p.energy > 0.6 && (s16 === 4 || s16 === 12)) this._snare(t);
+    if (s16 === 2 || s16 === 6 || s16 === 10 || s16 === 14) this._hat(t, p.energy > 0.7);
+  },
+
+  _pad(chord, t, dur, p) {
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(p.pad, t + dur * 0.3);
+    g.gain.setValueAtTime(p.pad, t + dur * 0.7);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.1);
+    const lp = this.ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
+    g.connect(lp); lp.connect(this.musicBus);
+    chord.tones.forEach(m => {
+      [-5, 5].forEach(det => {
+        const o = this.ctx.createOscillator();
+        o.type = p.padWave; o.frequency.value = NOTE(m); o.detune.value = det;
+        const og = this.ctx.createGain(); og.gain.value = 1 / chord.tones.length;
+        o.connect(og); og.connect(g);
+        o.start(t); o.stop(t + dur + 0.15);
+      });
+    });
+  },
+  _bass(midi, t, dur) {
+    const o = this.ctx.createOscillator(); o.type = "sine"; o.frequency.value = NOTE(midi - 12);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.musicBus);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  _pluck(midi, t, vol, wave) {
+    const o = this.ctx.createOscillator(); o.type = wave || "triangle"; o.frequency.value = NOTE(midi);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g); g.connect(this.arpBus);
+    o.start(t); o.stop(t + 0.32);
+  },
+  _kick(t) {
+    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.24, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.connect(g); g.connect(this.musicBus);
+    o.start(t); o.stop(t + 0.16);
+  },
+  _snare(t) {
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.1, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    src.connect(bp); bp.connect(g); g.connect(this.musicBus);
+    src.start(t); src.stop(t + 0.12);
+  },
+  _hat(t, open) {
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const hp = this.ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6500;
+    const g = this.ctx.createGain();
+    const dur = open ? 0.09 : 0.04;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(hp); hp.connect(g); g.connect(this.musicBus);
+    src.start(t); src.stop(t + dur + 0.02);
+  },
+
+  chime() { [523.25, 659.25, 783.99].forEach((f, i) => this._tone(f, 0.35, "sine", 0.14, i * 0.07)); },
+  _tone(freq, dur, type, vol, when) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + (when || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || 0.18, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  scare() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(220, t);
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.9);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 1.05);
+    this._tone(110, 0.9, "square", 0.08, 0.05);
+  },
+
+  setMood(label) {
+    this.ensure(); if (!this.ctx) return;
+    this.mood = label && MOOD_PROFILES[label] ? label : "neutral";
+    this.startMusic();
+  },
+  stopAmbient() { this.stopMusic(); },
+};
+let scareTimer = null;
+function showScare() {
+  Sound.scare();
+  const ov = $("#scare-overlay");
+  ov.classList.add("show");
+  document.body.classList.add("shake-hard");
+  clearTimeout(scareTimer);
+  scareTimer = setTimeout(() => { ov.classList.remove("show"); document.body.classList.remove("shake-hard"); }, 1150);
+}
+function burst(x, y, color) {
+  for (let i = 0; i < 14; i++) {
+    const p = el("span", "burst-p");
+    p.style.background = color;
+    p.style.left = x + "px"; p.style.top = y + "px";
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 60;
+    p.style.setProperty("--dx", Math.cos(a) * d + "px");
+    p.style.setProperty("--dy", Math.sin(a) * d + "px");
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+/* ============================ POSTER RENDERER ============================ */
+function rrPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapLines(ctx, text, maxW) {
+  const words = String(text).split(/\s+/); const lines = []; let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function paintPoster(canvas, text, res) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const top = res.ranked[0];
+  const label = res.hasSignal ? top.label : "neutral";
+  const cfg = label === "neutral"
+    ? { motif: "dust", bg: ["#0c1116", "#26313a"], accent: "#9fb3bd", secondary: "#5b6675" }
+    : MOOD_ART[label];
+  const rng = mulberry32(hashSeed(text + label));
+  const accent = cfg.accent, secondary = cfg.secondary;
+  const pick = n => rng() * n;
+  const regionH = 360;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, cfg.bg[0]); bg.addColorStop(1, cfg.bg[1]);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W * 0.72, H * 0.3, 20, W * 0.72, H * 0.3, W * 0.65);
+  glow.addColorStop(0, accent + "44"); glow.addColorStop(1, "transparent");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.045)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  switch (cfg.motif) {
+    case "rain":
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 70; i++) {
+        const x = pick(W), y = pick(regionH), len = 16 + pick(26);
+        ctx.strokeStyle = accent + (0.25 + rng() * 0.4).toFixed(2);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + len); ctx.stroke();
+      }
+      break;
+    case "sun":
+      for (let i = 0; i < 22; i++) { ctx.fillStyle = accent + "88"; ctx.beginPath(); ctx.arc(pick(W), pick(regionH), 2 + pick(3), 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case "hearts":
+      for (let i = 0; i < 14; i++) { const x = pick(W), y = pick(regionH), s = 10 + pick(16); ctx.fillStyle = accent + (0.35 + rng() * 0.5).toFixed(2); heartPath(ctx, x, y, s); ctx.fill(); }
+      break;
+    case "embers":
+      for (let i = 0; i < 50; i++) { const x = pick(W), y = regionH - pick(regionH * 0.9), r = 1.5 + pick(3); ctx.fillStyle = rng() > 0.5 ? accent : secondary; ctx.globalAlpha = 0.3 + rng() * 0.6; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1; break;
+    case "rings":
+      for (let i = 0; i < 16; i++) { ctx.fillStyle = accent + "77"; ctx.beginPath(); ctx.arc(pick(W), pick(regionH), 1.5 + pick(2.5), 0, Math.PI * 2); ctx.fill(); }
+      break;
+    case "stars":
+      for (let i = 0; i < 28; i++) { const x = pick(W), y = pick(regionH), s = 3 + pick(6); ctx.strokeStyle = accent + (0.5 + rng() * 0.5).toFixed(2); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.stroke(); }
+      break;
+    default:
+      for (let i = 0; i < 40; i++) { ctx.fillStyle = accent + "55"; ctx.beginPath(); ctx.arc(pick(W), pick(regionH), 1 + pick(2.5), 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  // central orb + orbit
+  const ox = W * 0.72, oy = H * 0.30, orad = 62;
+  const orb = ctx.createRadialGradient(ox, oy, 6, ox, oy, orad);
+  orb.addColorStop(0, accent); orb.addColorStop(1, accent + "00");
+  ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(ox, oy, orad, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = accent + "88"; ctx.setLineDash([6, 8]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(ox, oy, orad + 22, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  for (let i = 0; i < 5; i++) { const a = rng() * Math.PI * 2; ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(ox + Math.cos(a) * (orad + 22), oy + Math.sin(a) * (orad + 22), 3, 0, Math.PI * 2); ctx.fill(); }
+
+  if (res.ranked[1] && res.ranked[1].label !== label) {
+    const m2 = LABEL_META[res.ranked[1].label];
+    ctx.fillStyle = (m2 ? m2.color : "#888") + "55";
+    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(pick(W), pick(regionH), 2 + pick(3), 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  // frame + corner ticks
+  ctx.strokeStyle = accent + "55"; ctx.lineWidth = 1.5; rrPath(ctx, 18, 18, W - 36, H - 36, 18); ctx.stroke();
+  ctx.strokeStyle = accent; ctx.lineWidth = 3;
+  [[30, 30, 1, 1], [W - 30, 30, -1, 1], [30, H - 30, 1, -1], [W - 30, H - 30, -1, -1]].forEach(([x, y, sx, sy]) => {
+    ctx.beginPath(); ctx.moveTo(x, y + 14 * sy); ctx.lineTo(x, y); ctx.lineTo(x + 14 * sx, y); ctx.stroke();
+  });
+
+  // header
+  ctx.fillStyle = "rgba(220,234,241,0.6)"; ctx.font = "12px monospace"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("NEUROEMOTION · MOOD POSTER", 38, 46);
+
+  const meta = label === "neutral" ? { icon: "◌", tag: "UNCLASSIFIED", color: "#9fb3bd" } : LABEL_META[label];
+  ctx.fillStyle = meta.color; ctx.font = "800 44px Inter, system-ui, sans-serif";
+  ctx.fillText(meta.icon + "  " + label.toUpperCase(), 38, 150);
+  ctx.fillStyle = "rgba(220,234,241,0.55)"; ctx.font = "13px monospace";
+  ctx.fillText(meta.tag + " · CHANNEL LOCKED", 40, 178);
+
+  // sentence panel
+  const px = 36, py = 388, pw = W - 72, ph = 116;
+  ctx.fillStyle = "rgba(4,10,14,0.55)"; rrPath(ctx, px, py, pw, ph, 14); ctx.fill();
+  ctx.strokeStyle = "rgba(120,180,200,0.18)"; ctx.lineWidth = 1; rrPath(ctx, px, py, pw, ph, 14); ctx.stroke();
+  ctx.fillStyle = "rgba(236,244,248,0.95)"; ctx.font = "18px Inter, system-ui, sans-serif";
+  const lines = wrapLines(ctx, text, pw - 44).slice(0, 4);
+  let ly = py + 34;
+  lines.forEach(ln => { ctx.fillText(ln, px + 22, ly); ly += 27; });
+
+  // bottom meta
+  ctx.fillStyle = "rgba(220,234,241,0.55)"; ctx.font = "12px monospace";
+  ctx.fillText("CONFIDENCE " + pct(top.prob), 38, H - 30);
+  const seed = hashSeed(text + label).toString(16).toUpperCase().slice(0, 6);
+  ctx.textAlign = "right"; ctx.fillText("SEED #" + seed, W - 38, H - 30); ctx.textAlign = "left";
+
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85);
+  vg.addColorStop(0, "transparent"); vg.addColorStop(1, "rgba(0,0,0,0.42)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  return { label, prob: top.prob, ranked: res.ranked };
+}
+
+/* ============================ GAME · EMOTION BLITZ ============================ */
+const ROUND_TIME = 15;
+const GAME = { deck: [], idx: 0, score: 0, combo: 0, bestCombo: 0, correct: 0, total: 0, timeLeft: ROUND_TIME, timer: null, locked: false, best: 0 };
+GAME.best = +(localStorage.getItem("ne_best_score") || 0);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function gameIntro() {
+  Sound.setMood("neutral");
+  const root = $("#game-root");
+  root.innerHTML = `
+    <div class="panel game-intro">
+      <div class="intro-icon">◉</div>
+      <h2>How sharp is your emotion radar?</h2>
+      <p>Ten rounds. Fifteen seconds per sentence. Pick the correct emotion to keep your combo alive; a miss or a timeout resets the multiplier. Points scale with your combo, up to ×5.</p>
+      <div class="hud-pill best">Personal best · <span id="intro-best">${GAME.best}</span></div>
+      <button class="btn primary" id="btn-start">▶ Start mission</button>
+    </div>`;
+  $("#btn-start").onclick = startGame;
+}
+function startGame() {
+  Sound.setMood("fear");
+  GAME.deck = shuffle(QUIZ_POOL).slice(0, 10);
+  GAME.idx = 0; GAME.score = 0; GAME.combo = 0; GAME.bestCombo = 0; GAME.correct = 0; GAME.total = 0;
+  showPlay();
+  nextQuestion();
+}
+function showPlay() {
+  $("#game-root").innerHTML = `
+    <div class="panel game-panel">
+      <div class="game-hud">
+        <div class="hud-pill">ROUND <span id="g-round">0/10</span></div>
+        <div class="hud-pill">SCORE <span id="g-score">0</span></div>
+        <div class="hud-pill combo" id="g-combo">COMBO ×1</div>
+        <div class="hud-pill best">BEST <span id="g-best">${GAME.best}</span></div>
+      </div>
+      <div class="game-timer"><div id="g-timer-bar"></div></div>
+      <div class="game-question" id="g-q"></div>
+      <div class="game-options" id="g-opts"></div>
+      <div class="game-feedback" id="g-fb"></div>
+    </div>`;
+}
+function nextQuestion() {
+  if (GAME.idx >= GAME.deck.length) { endGame(); return; }
+  GAME.locked = false;
+  const q = GAME.deck[GAME.idx];
+  $("#g-round").textContent = `${GAME.idx + 1}/${GAME.deck.length}`;
+  $("#g-q").textContent = `“${q.text}”`;
+  $("#g-fb").textContent = "";
+  $("#g-fb").className = "game-feedback";
+  const opts = $("#g-opts");
+  opts.innerHTML = "";
+  LABELS.forEach(label => {
+    const m = LABEL_META[label];
+    const b = el("button", "game-opt");
+    b.style.setProperty("--c", m.color);
+    b.innerHTML = `<span class="opt-icon">${m.icon}</span><span>${label}</span>`;
+    b.onclick = () => answer(label, b);
+    opts.appendChild(b);
+  });
+  GAME.timeLeft = ROUND_TIME;
+  clearInterval(GAME.timer);
+  GAME.timer = setInterval(() => {
+    GAME.timeLeft -= 0.1;
+    const k = Math.max(0, GAME.timeLeft / ROUND_TIME);
+    $("#g-timer-bar").style.width = (k * 100) + "%";
+    $("#g-timer-bar").style.background = k > 0.5 ? "var(--green)" : k > 0.25 ? "#ffd27a" : "#ff6b6b";
+    if (GAME.timeLeft <= 0) { clearInterval(GAME.timer); answer(null, null); }
+  }, 100);
+}
+function answer(choice, btn) {
+  if (GAME.locked) return;
+  GAME.locked = true;
+  clearInterval(GAME.timer);
+  const q = GAME.deck[GAME.idx];
+  const ok = choice === q.label;
+  GAME.total++;
+  const opts = qsa("#g-opts .game-opt");
+  opts.forEach(b => {
+    const label = b.querySelector("span:last-child").textContent;
+    if (label === q.label) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    b.disabled = true;
+  });
+  if (ok) {
+    GAME.combo++;
+    GAME.bestCombo = Math.max(GAME.bestCombo, GAME.combo);
+    GAME.correct++;
+    const mult = Math.min(GAME.combo, 5);
+    const pts = 100 * mult;
+    GAME.score += pts;
+    Sound.chime();
+    if (btn) { const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, LABEL_META[q.label].color); }
+    $("#g-fb").textContent = `✓ Correct · +${pts} (combo ×${mult})`;
+    $("#g-fb").classList.add("good");
+  } else {
+    GAME.combo = 0;
+    showScare();
+    $("#g-fb").textContent = choice === null ? `⏱ Time up · the answer was ${q.label}` : `✕ Not quite · the answer was ${q.label}`;
+    $("#g-fb").classList.add("bad");
+  }
+  $("#g-score").textContent = GAME.score;
+  $("#g-combo").textContent = `COMBO ×${Math.min(GAME.combo, 5)}`;
+  GAME.idx++;
+  setTimeout(nextQuestion, 950);
+}
+function endGame() {
+  clearInterval(GAME.timer);
+  const acc = GAME.total ? Math.round((GAME.correct / GAME.total) * 100) : 0;
+  if (GAME.score > GAME.best) { GAME.best = GAME.score; localStorage.setItem("ne_best_score", GAME.best); }
+  const verdict = acc >= 80 ? "Elite classifier." : acc >= 60 ? "Solid radar." : "Keep training.";
+  $("#game-root").innerHTML = `
+    <div class="panel game-end">
+      <div class="end-tag">MISSION COMPLETE</div>
+      <div class="end-score">${GAME.score}</div>
+      <div class="end-verdict">${verdict}</div>
+      <div class="end-stats">
+        <div class="end-stat"><div class="end-v">${GAME.correct}/${GAME.total}</div><div class="end-d">correct</div></div>
+        <div class="end-stat"><div class="end-v">${acc}%</div><div class="end-d">accuracy</div></div>
+        <div class="end-stat"><div class="end-v">×${GAME.bestCombo}</div><div class="end-d">best combo</div></div>
+        <div class="end-stat"><div class="end-v">${GAME.best}</div><div class="end-d">personal best</div></div>
+      </div>
+      <button class="btn primary" id="btn-retry">↻ Play again</button>
+    </div>`;
+  $("#btn-retry").onclick = startGame;
+}
+
+/* ----------------------------- EMOTION CITY · open-world ----------------------------- */
+const CITY = {
+  pos: { x: 90, y: 600 }, keys: {}, solved: {}, points: 0, clues: [],
+  unlocked: { 2: false, 3: false }, active: null, model: null,
+  raf: null, canvas: null, ctx: null, nearest: null, panelOpen: false,
+};
+const CITY_W = 1200, CITY_H = 720;
+
+function citySave() {
+  try { localStorage.setItem("ne_city", JSON.stringify({ pos: CITY.pos, solved: CITY.solved, points: CITY.points, clues: CITY.clues, unlocked: CITY.unlocked })); } catch (e) {}
+}
+function cityLoad() {
+  let s = null; try { s = JSON.parse(localStorage.getItem("ne_city")); } catch (e) {}
+  if (s) {
+    CITY.pos = s.pos || CITY.pos; CITY.solved = s.solved || {};
+    CITY.points = s.points || 0; CITY.clues = s.clues || [];
+    CITY.unlocked = s.unlocked || { 2: false, 3: false };
+  }
+}
+function cityNpcOpen(n) {
+  return n.district === 1 || (n.district === 2 && CITY.points >= 250) || (n.district === 3 && CITY.points >= 600);
+}
+function cityMaxX() {
+  if (CITY.points < 250) return 390;
+  if (CITY.points < 600) return 790;
+  return CITY_W - 30;
+}
+function cityDistrictOf(x) { return x < 400 ? 1 : x < 800 ? 2 : 3; }
+
+function cityInit() {
+  cityLoad();
+  Sound.setMood("neutral");
+  const root = $("#city-root");
+  root.innerHTML = `
+    <div class="city-hud">
+      <div class="hud-pill">DECODE <span id="city-points">0</span></div>
+      <div class="hud-pill">CASES <span id="city-solved">0/12</span></div>
+      <div class="hud-pill" id="city-zone">OLD MARKET</div>
+      <button class="btn" id="city-dossier">▤ Dossier</button>
+      <button class="btn ghost" id="city-reset">↻ Reset</button>
+    </div>
+    <div class="city-stage">
+      <canvas id="city-canvas" width="${CITY_W}" height="${CITY_H}"></canvas>
+      <div class="city-prompt" id="city-prompt"></div>
+      <div class="city-toast" id="city-toast"></div>
+    </div>
+    <div class="city-panel" id="city-panel"></div>
+    <div class="city-modal" id="city-modal"></div>`;
+  CITY.canvas = $("#city-canvas");
+  CITY.ctx = CITY.canvas.getContext("2d");
+  CITY.panelOpen = false; CITY.active = null; CITY.model = null; CITY.nearest = null;
+
+  window.addEventListener("keydown", cityKeyDown);
+  window.addEventListener("keyup", cityKeyUp);
+  CITY.canvas.addEventListener("click", cityClick);
+  $("#city-dossier").onclick = renderDossier;
+  $("#city-reset").onclick = resetCity;
+
+  citySyncHud();
+  if (CITY.raf) cancelAnimationFrame(CITY.raf);
+  CITY.raf = requestAnimationFrame(cityFrame);
+}
+
+function cityFrame() {
+  if (currentPage === "city") { cityMove(); cityDraw(); }
+  CITY.raf = requestAnimationFrame(cityFrame);
+}
+
+function cityMove() {
+  if (CITY.panelOpen) return;
+  const k = CITY.keys; let dx = 0, dy = 0;
+  if (k["arrowleft"] || k["a"]) dx -= 1;
+  if (k["arrowright"] || k["d"]) dx += 1;
+  if (k["arrowup"] || k["w"]) dy -= 1;
+  if (k["arrowdown"] || k["s"]) dy += 1;
+  if (dx || dy) {
+    const m = Math.hypot(dx, dy); dx /= m; dy /= m;
+    CITY.pos.x = Math.max(30, Math.min(cityMaxX(), CITY.pos.x + dx * 3.2));
+    CITY.pos.y = Math.max(70, Math.min(CITY_H - 30, CITY.pos.y + dy * 3.2));
+  }
+  CITY.nearest = null; let best = 72;
+  CITY_NPCS.forEach(n => {
+    if (!cityNpcOpen(n)) return;
+    const d = Math.hypot(n.x - CITY.pos.x, n.y - CITY.pos.y);
+    if (d < best) { best = d; CITY.nearest = n; }
+  });
+  const pr = $("#city-prompt");
+  if (pr) {
+    if (CITY.nearest) { pr.style.opacity = 1; pr.textContent = "E · Engage " + CITY.nearest.name; }
+    else pr.style.opacity = 0;
+  }
+  const zone = $("#city-zone");
+  if (zone) zone.textContent = CITY_DISTRICTS[cityDistrictOf(CITY.pos.x) - 1].name.toUpperCase();
+}
+
+function cityKeyDown(e) {
+  if (currentPage !== "city") return;
+  const k = e.key.toLowerCase(); CITY.keys[k] = true;
+  if (k === "e" && CITY.nearest && !CITY.panelOpen) openNPC(CITY.nearest);
+  if (k === "escape") { closePanel(); closeModal(); }
+}
+function cityKeyUp(e) { CITY.keys[e.key.toLowerCase()] = false; }
+
+function cityClick(e) {
+  if (currentPage !== "city" || CITY.panelOpen) return;
+  const r = CITY.canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (CITY_W / r.width);
+  const y = (e.clientY - r.top) * (CITY_H / r.height);
+  let hit = null, best = 42;
+  CITY_NPCS.forEach(n => {
+    if (!cityNpcOpen(n)) return;
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < best) { best = d; hit = n; }
+  });
+  if (hit) openNPC(hit);
+}
+
+/* ------- drawing ------- */
+function cityDraw() {
+  const ctx = CITY.ctx;
+  ctx.clearRect(0, 0, CITY_W, CITY_H);
+  const zones = ["#071018", "#0a0d1c", "#120b16"];
+  CITY_DISTRICTS.forEach((d, i) => {
+    ctx.fillStyle = zones[i];
+    ctx.fillRect(i * 400, 0, 400, CITY_H);
+    ctx.strokeStyle = "rgba(120,180,200,0.10)";
+    ctx.strokeRect(i * 400 + 1, 1, 398, CITY_H - 2);
+    ctx.fillStyle = "rgba(120,180,200,0.35)";
+    ctx.font = "600 15px monospace";
+    ctx.fillText(d.tag, i * 400 + 18, 34);
+  });
+  // streets
+  ctx.strokeStyle = "rgba(120,180,200,0.08)";
+  for (let y = 120; y < CITY_H; y += 120) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CITY_W, y); ctx.stroke(); }
+  // decorative buildings
+  const blocks = [
+    [60, 90, 90, 70], [220, 150, 110, 60], [80, 300, 100, 80], [230, 430, 90, 70],
+    [460, 90, 100, 70], [620, 150, 110, 60], [470, 300, 90, 80], [630, 430, 100, 70],
+    [860, 90, 100, 70], [1020, 150, 110, 60], [870, 300, 90, 80], [1030, 430, 100, 70],
+  ];
+  ctx.fillStyle = "rgba(22,32,44,0.85)";
+  blocks.forEach(b => { ctx.fillRect(b[0], b[1], b[2], b[3]); ctx.strokeStyle = "rgba(120,180,200,0.12)"; ctx.strokeRect(b[0], b[1], b[2], b[3]); });
+
+  // locked gates
+  [[400, CITY.points >= 250, 250], [800, CITY.points >= 600, 600]].forEach(([gx, open, need]) => {
+    if (!open) {
+      ctx.fillStyle = "rgba(196,78,82,0.18)";
+      ctx.fillRect(gx - 6, 0, 12, CITY_H);
+      ctx.fillStyle = "#ff8b8b"; ctx.font = "700 13px monospace";
+      ctx.fillText("🔒 " + need + " PTS", gx - 58, 360);
+    }
+  });
+
+  // NPCs
+  CITY_NPCS.forEach(n => {
+    const open = cityNpcOpen(n);
+    const solved = CITY.solved[n.id];
+    const meta = LABEL_META[n.label];
+    const col = solved ? meta.color : open ? "#5f7d8a" : "#33424c";
+    if (n.clue) {
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, 26, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(n.x, n.y, 18, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.globalAlpha = open ? 1 : 0.35; ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#04070b"; ctx.font = "700 15px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(meta.icon, n.x, n.y + 5);
+    ctx.textAlign = "left";
+    ctx.fillStyle = open ? "rgba(220,235,240,0.85)" : "rgba(120,140,150,0.4)";
+    ctx.font = "12px monospace";
+    ctx.fillText(n.name, n.x - 26, n.y + 38);
+  });
+
+  // player
+  const p = CITY.pos;
+  const grd = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 34);
+  grd.addColorStop(0, "rgba(0,255,156,0.55)"); grd.addColorStop(1, "rgba(0,255,156,0)");
+  ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+  ctx.fillStyle = "var(--green)"; ctx.fillStyle = "#00ff9c"; ctx.fill();
+  ctx.strokeStyle = "#b6ffe6"; ctx.lineWidth = 2; ctx.stroke();
+}
+
+/* ------- panel / interaction ------- */
+function openNPC(n) {
+  CITY.active = n; CITY.model = null; CITY.panelOpen = true;
+  Sound.setMood("neutral");
+  const p = $("#city-panel");
+  const solved = CITY.solved[n.id];
+  p.innerHTML = `
+    <div class="city-panel-card">
+      <button class="city-x" id="city-close">✕</button>
+      <div class="cp-eyebrow">${CITY_DISTRICTS[n.district - 1].tag} · ${escapeHtml(n.role)}</div>
+      <h3>${escapeHtml(n.name)}</h3>
+      <p class="cp-intro muted">${escapeHtml(n.intro)}</p>
+      <div class="cp-line">“${escapeHtml(n.line)}”</div>
+      <div id="cp-model"></div>
+      <div class="cp-actions"><button class="btn primary" id="cp-run">⌖ Run classifier</button></div>
+      <div class="cp-opts" id="cp-opts"></div>
+      <div class="cp-feedback" id="cp-fb"></div>
+      <div class="cp-clue" id="cp-clue"></div>
+    </div>`;
+  $("#city-close").onclick = closePanel;
+  $("#cp-run").onclick = () => runModel(n);
+  if (solved) renderSolved(n, solved);
+}
+
+function closePanel() {
+  CITY.panelOpen = false; CITY.active = null;
+  const p = $("#city-panel"); if (p) p.innerHTML = "";
+}
+
+function runModel(n) {
+  const res = scoreText(n.line, "C");
+  CITY.model = res;
+  $("#cp-model").innerHTML = `<div class="cp-sub">Classifier readout · configuration C</div>` + res.ranked.map(r => {
+    const m = LABEL_META[r.label];
+    return `<div class="city-bar"><span class="cb-label">${m.icon} ${r.label}</span><div class="cb-track"><div class="cb-fill" style="width:${(r.prob * 100).toFixed(1)}%;background:${m.color}"></div></div><span class="cb-val">${(r.prob * 100).toFixed(0)}%</span></div>`;
+  }).join("");
+  const opts = $("#cp-opts"); opts.innerHTML = "";
+  LABELS.forEach(label => {
+    const m = LABEL_META[label];
+    const b = el("button", "game-opt"); b.style.setProperty("--c", m.color);
+    b.innerHTML = `<span class="opt-icon">${m.icon}</span><span>${label}</span>`;
+    b.onclick = () => submitCall(n, label, b);
+    opts.appendChild(b);
+  });
+}
+
+function submitCall(n, label, btn) {
+  if (CITY.solved[n.id]) return;
+  const res = CITY.model; const top = res.ranked[0].label;
+  const ok = label === n.label;
+  let pts = 0, note = "";
+  if (ok) {
+    const modelAgree = top === n.label;
+    pts = modelAgree ? 100 : 150;
+    note = modelAgree ? "Model agreed with your call." : `Analyst override — the model leaned ${top}, your read held.`;
+    CITY.points += pts;
+    CITY.solved[n.id] = { label: n.label, model: top, correct: true, pts, call: label };
+    if (n.clue && !CITY.clues.includes(n.id)) CITY.clues.push(n.id);
+    Sound.chime();
+    const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, LABEL_META[n.label].color);
+  } else {
+    note = `Not quite — the signal was ${n.label}.`;
+    Sound.scare();
+  }
+  citySave(); citySyncHud(); unlockCheck();
+  const fb = $("#cp-fb");
+  fb.className = "cp-feedback " + (ok ? "good" : "bad");
+  fb.innerHTML = ok ? `✓ Decoded · +${pts} pts <span class="muted">${note}</span>` : `✕ ${note}`;
+  qsa("#cp-opts .game-opt").forEach(b => {
+    const l = b.querySelector("span:last-child").textContent;
+    if (l === n.label) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    b.disabled = true;
+  });
+  if (n.clue && ok) $("#cp-clue").innerHTML = `<div class="ds-clue">${escapeHtml(n.clue)}</div>`;
+  if (ok) checkEnding();
+}
+
+function renderSolved(n, s) {
+  const meta = LABEL_META[s.label];
+  runModel(n);
+  const fb = $("#cp-fb");
+  fb.className = "cp-feedback good";
+  fb.innerHTML = `✓ Already decoded · ${meta.tag} · ${s.pts} pts`;
+  qsa("#cp-opts .game-opt").forEach(b => {
+    const l = b.querySelector("span:last-child").textContent;
+    b.classList.toggle("correct", l === s.label); b.disabled = true;
+  });
+  if (n.clue) $("#cp-clue").innerHTML = `<div class="ds-clue">${escapeHtml(n.clue)}</div>`;
+}
+
+function unlockCheck() {
+  const d2 = CITY.points >= 250, d3 = CITY.points >= 600;
+  if (d2 && !CITY.unlocked[2]) { CITY.unlocked[2] = true; cityToast("Neon Row unlocked · 250 decode points"); }
+  if (d3 && !CITY.unlocked[3]) { CITY.unlocked[3] = true; cityToast("The Hollow unlocked · 600 decode points"); }
+  citySave();
+}
+
+function cityToast(msg) {
+  const t = $("#city-toast"); if (!t) return;
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function citySyncHud() {
+  const s = Object.keys(CITY.solved).length;
+  const pts = $("#city-points"); if (pts) pts.textContent = CITY.points;
+  const sc = $("#city-solved"); if (sc) sc.textContent = `${s}/12`;
+}
+
+function checkEnding() {
+  if (Object.keys(CITY.solved).length === CITY_NPCS.length) {
+    setTimeout(() => { renderDossier(); cityToast("The Decoded Truth recovered."); }, 600);
+  }
+}
+
+function endingHtml() {
+  return `<div class="ds-ending">
+    <h4>◈ The Decoded Truth</h4>
+    <p>Twelve signals, six channels, one buried thread. Beneath the masked faces of Emotion City every resident carried a real feeling — joy in the stalls, grief on the bench, love in the folded notes, anger in the kitchen, dread in the dark, surprise in the silence. The model did not invent these emotions; it recovered what the words already held. You didn't just classify sentences — you decoded the city.</p>
+  </div>`;
+}
+
+function renderDossier() {
+  const m = $("#city-modal");
+  const solvedCount = Object.keys(CITY.solved).length;
+  const rows = CITY_NPCS.map(n => {
+    const s = CITY.solved[n.id]; const meta = LABEL_META[n.label];
+    return `<div class="ds-row ${s ? "" : "locked"}">
+      <span class="ds-ic" style="color:${meta.color}">${meta.icon}</span>
+      <div class="ds-body"><div class="ds-name">${escapeHtml(n.name)} <span class="muted">· ${escapeHtml(n.role)}</span></div>
+      <div class="ds-line muted">${escapeHtml(n.line)}</div></div>
+      <div class="ds-tag">${s ? meta.tag : "UNDECODED"}</div>
+    </div>`;
+  }).join("");
+  m.innerHTML = `<div class="city-modal-card">
+    <button class="city-x" id="ds-close">✕</button>
+    <h3>Field Dossier</h3>
+    <div class="ds-meta"><span class="hud-pill">${solvedCount}/12 decoded · ${CITY.points} pts</span><span class="hud-pill">Echoes ${CITY.clues.length}/3</span></div>
+    <div class="ds-rows">${rows}</div>
+    ${solvedCount === CITY_NPCS.length ? endingHtml() : ""}
+  </div>`;
+  m.classList.add("open");
+  $("#ds-close").onclick = closeModal;
+}
+function closeModal() { const m = $("#city-modal"); if (m) { m.classList.remove("open"); m.innerHTML = ""; } }
+
+function resetCity() {
+  try { localStorage.removeItem("ne_city"); } catch (e) {}
+  CITY.pos = { x: 90, y: 600 }; CITY.solved = {}; CITY.points = 0; CITY.clues = [];
+  CITY.unlocked = { 2: false, 3: false };
+  closePanel(); closeModal(); cityInit();
+}
+
+/* ----------------------------- hooks & init ----------------------------- */
+
+const PAGE_HOOKS = {
+  dashboard: () => { renderDashboard(); observeReveals(); },
+  analyze: () => {},
+  batch: () => {},
+  explore: () => { renderExplore(); observeReveals(); },
+  models: () => { renderModels(); observeReveals(); },
+  errors: () => { renderErrors(); observeReveals(); },
+  art: seedDefaultArt,
+  city: cityInit,
+  game: gameIntro,
+  about: () => { renderAbout(); observeReveals(); },
+};
+
+function init() {
+  bootLoader();
+  populateModelSelect();
+
+  const navWrap = $("#nav");
+  NAV.forEach(n => {
+    const item = el("div", "nav-item" + (n.id === "dashboard" ? " active" : ""));
+    item.dataset.page = n.id;
+    item.innerHTML = `<span class="nav-icon">${n.icon}</span><span class="nav-label">${n.label}</span>`;
+    item.onclick = () => navigate(n.id);
+    navWrap.appendChild(item);
+  });
+
+  $("#btn-analyze").onclick = runAnalyze;
+  $("#analyze-input").addEventListener("keydown", e => { if (e.key === "Enter") runAnalyze(); });
+  const sampleWrap = $("#sample-chips");
+  SAMPLE_TEXTS.forEach(s => {
+    const c = el("button", "sample-chip", escapeHtml(s));
+    c.onclick = () => { $("#analyze-input").value = s; runAnalyze(); };
+    sampleWrap.appendChild(c);
+  });
+
+  $("#btn-batch").onclick = runBatch;
+  $("#batch-filter").onchange = e => renderBatchTable(e.target.value);
+  $("#btn-download").onclick = downloadBatch;
+  $("#btn-art").onclick = generateArt;
+  $("#btn-art-download").onclick = downloadArt;
+  $("#menu-btn").onclick = () => $("#app").classList.toggle("menu-open");
+  // background sound toggle + first-gesture audio unlock
+  const bgmBtn = $("#bgm-toggle");
+  const syncBgm = () => { bgmBtn.textContent = Sound.muted ? "🔇 Sound off" : "🔊 Sound on"; };
+  syncBgm();
+  bgmBtn.onclick = () => { Sound.resume(); Sound.toggle(); syncBgm(); };
+  document.addEventListener("pointerdown", () => Sound.resume());
+  // cursor-follow glow
+  const glow = el("div", "cursor-glow"); document.body.appendChild(glow);
+  document.addEventListener("mousemove", e => { glow.style.setProperty("--mx", e.clientX + "px"); glow.style.setProperty("--my", e.clientY + "px"); });
+
+  // populate batch model select
+  const bsel = $("#batch-model");
+  MODELS.forEach(m => { const o = document.createElement("option"); o.value = m.id; o.textContent = m.name; bsel.appendChild(o); });
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>

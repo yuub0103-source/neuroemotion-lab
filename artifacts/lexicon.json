@@ -1,0 +1,1316 @@
+{
+  "labels": [
+    "sadness",
+    "joy",
+    "love",
+    "anger",
+    "fear",
+    "surprise"
+  ],
+  "labelMeta": {
+    "sadness": {
+      "color": "#4C72B0",
+      "hex": "4C72B0",
+      "tag": "MELANCHOLY",
+      "icon": "☔"
+    },
+    "joy": {
+      "color": "#DD8452",
+      "hex": "DD8452",
+      "tag": "ELATED",
+      "icon": "☀️"
+    },
+    "love": {
+      "color": "#55A868",
+      "hex": "55A868",
+      "tag": "AFFECTION",
+      "icon": "💚"
+    },
+    "anger": {
+      "color": "#C44E52",
+      "hex": "C44E52",
+      "tag": "IRATE",
+      "icon": "🔥"
+    },
+    "fear": {
+      "color": "#8172B3",
+      "hex": "8172B3",
+      "tag": "ANXIOUS",
+      "icon": "◍"
+    },
+    "surprise": {
+      "color": "#937860",
+      "hex": "937860",
+      "tag": "STARTLED",
+      "icon": "✨"
+    }
+  },
+  "lexicon": {
+    "sad": [
+      "sadness",
+      3
+    ],
+    "unhappy": [
+      "sadness",
+      3
+    ],
+    "depressed": [
+      "sadness",
+      3
+    ],
+    "lonely": [
+      "sadness",
+      3
+    ],
+    "alone": [
+      "sadness",
+      2
+    ],
+    "lone": [
+      "sadness",
+      2
+    ],
+    "hurt": [
+      "sadness",
+      2
+    ],
+    "hurting": [
+      "sadness",
+      2
+    ],
+    "grief": [
+      "sadness",
+      3
+    ],
+    "grieve": [
+      "sadness",
+      3
+    ],
+    "grieving": [
+      "sadness",
+      3
+    ],
+    "loss": [
+      "sadness",
+      2
+    ],
+    "lost": [
+      "sadness",
+      2
+    ],
+    "miss": [
+      "sadness",
+      2
+    ],
+    "missing": [
+      "sadness",
+      2
+    ],
+    "cry": [
+      "sadness",
+      3
+    ],
+    "crying": [
+      "sadness",
+      3
+    ],
+    "cried": [
+      "sadness",
+      3
+    ],
+    "tear": [
+      "sadness",
+      2
+    ],
+    "tears": [
+      "sadness",
+      2
+    ],
+    "weep": [
+      "sadness",
+      2
+    ],
+    "sob": [
+      "sadness",
+      2
+    ],
+    "heartbroken": [
+      "sadness",
+      3
+    ],
+    "miserable": [
+      "sadness",
+      3
+    ],
+    "sorrow": [
+      "sadness",
+      3
+    ],
+    "disappointed": [
+      "sadness",
+      2
+    ],
+    "disappointment": [
+      "sadness",
+      2
+    ],
+    "upset": [
+      "sadness",
+      1
+    ],
+    "helpless": [
+      "sadness",
+      1
+    ],
+    "hopeless": [
+      "sadness",
+      3
+    ],
+    "despair": [
+      "sadness",
+      3
+    ],
+    "gloomy": [
+      "sadness",
+      2
+    ],
+    "blue": [
+      "sadness",
+      1
+    ],
+    "empty": [
+      "sadness",
+      2
+    ],
+    "numb": [
+      "sadness",
+      2
+    ],
+    "mourn": [
+      "sadness",
+      3
+    ],
+    "worthless": [
+      "sadness",
+      2
+    ],
+    "rejected": [
+      "sadness",
+      2
+    ],
+    "abandoned": [
+      "sadness",
+      2
+    ],
+    "forgotten": [
+      "sadness",
+      2
+    ],
+    "regret": [
+      "sadness",
+      2
+    ],
+    "regretful": [
+      "sadness",
+      2
+    ],
+    "weary": [
+      "sadness",
+      1
+    ],
+    "happy": [
+      "joy",
+      3
+    ],
+    "happiness": [
+      "joy",
+      3
+    ],
+    "joy": [
+      "joy",
+      3
+    ],
+    "joyful": [
+      "joy",
+      3
+    ],
+    "glad": [
+      "joy",
+      3
+    ],
+    "pleased": [
+      "joy",
+      2
+    ],
+    "delighted": [
+      "joy",
+      3
+    ],
+    "thrilled": [
+      "joy",
+      3
+    ],
+    "excited": [
+      "joy",
+      2
+    ],
+    "excitement": [
+      "joy",
+      2
+    ],
+    "wonderful": [
+      "joy",
+      2
+    ],
+    "great": [
+      "joy",
+      2
+    ],
+    "awesome": [
+      "joy",
+      2
+    ],
+    "fantastic": [
+      "joy",
+      2
+    ],
+    "amazing": [
+      "surprise",
+      2
+    ],
+    "excellent": [
+      "joy",
+      2
+    ],
+    "proud": [
+      "joy",
+      3
+    ],
+    "grateful": [
+      "joy",
+      2
+    ],
+    "thankful": [
+      "joy",
+      2
+    ],
+    "celebrate": [
+      "joy",
+      2
+    ],
+    "celebration": [
+      "joy",
+      2
+    ],
+    "success": [
+      "joy",
+      2
+    ],
+    "successful": [
+      "joy",
+      2
+    ],
+    "win": [
+      "joy",
+      2
+    ],
+    "won": [
+      "joy",
+      2
+    ],
+    "cheerful": [
+      "joy",
+      2
+    ],
+    "bliss": [
+      "joy",
+      2
+    ],
+    "blissful": [
+      "joy",
+      3
+    ],
+    "smile": [
+      "joy",
+      2
+    ],
+    "smiling": [
+      "joy",
+      2
+    ],
+    "laugh": [
+      "joy",
+      2
+    ],
+    "laughing": [
+      "joy",
+      2
+    ],
+    "enjoy": [
+      "joy",
+      2
+    ],
+    "enjoyed": [
+      "joy",
+      2
+    ],
+    "enjoyable": [
+      "joy",
+      2
+    ],
+    "brilliant": [
+      "joy",
+      1
+    ],
+    "lovely": [
+      "joy",
+      1
+    ],
+    "relieved": [
+      "joy",
+      2
+    ],
+    "relief": [
+      "joy",
+      2
+    ],
+    "hopeful": [
+      "joy",
+      1
+    ],
+    "hope": [
+      "joy",
+      1
+    ],
+    "sunshine": [
+      "joy",
+      2
+    ],
+    "love": [
+      "love",
+      3
+    ],
+    "loved": [
+      "love",
+      3
+    ],
+    "loving": [
+      "love",
+      3
+    ],
+    "adore": [
+      "love",
+      3
+    ],
+    "adored": [
+      "love",
+      2
+    ],
+    "affectionate": [
+      "love",
+      3
+    ],
+    "affection": [
+      "love",
+      3
+    ],
+    "caring": [
+      "love",
+      2
+    ],
+    "care": [
+      "love",
+      1
+    ],
+    "dear": [
+      "love",
+      2
+    ],
+    "darling": [
+      "love",
+      3
+    ],
+    "sweetheart": [
+      "love",
+      3
+    ],
+    "honey": [
+      "love",
+      2
+    ],
+    "romantic": [
+      "love",
+      3
+    ],
+    "romance": [
+      "love",
+      2
+    ],
+    "intimate": [
+      "love",
+      2
+    ],
+    "close": [
+      "love",
+      1
+    ],
+    "warm": [
+      "love",
+      2
+    ],
+    "warmth": [
+      "love",
+      2
+    ],
+    "friend": [
+      "love",
+      2
+    ],
+    "friendly": [
+      "love",
+      2
+    ],
+    "friendship": [
+      "love",
+      2
+    ],
+    "hug": [
+      "love",
+      3
+    ],
+    "hugs": [
+      "love",
+      3
+    ],
+    "kiss": [
+      "love",
+      3
+    ],
+    "kisses": [
+      "love",
+      3
+    ],
+    "beloved": [
+      "love",
+      3
+    ],
+    "cherish": [
+      "love",
+      3
+    ],
+    "cherished": [
+      "love",
+      3
+    ],
+    "trust": [
+      "love",
+      1
+    ],
+    "supportive": [
+      "love",
+      2
+    ],
+    "support": [
+      "love",
+      1
+    ],
+    "kind": [
+      "love",
+      1
+    ],
+    "gentle": [
+      "love",
+      1
+    ],
+    "family": [
+      "love",
+      1
+    ],
+    "together": [
+      "love",
+      2
+    ],
+    "loyal": [
+      "love",
+      2
+    ],
+    "devoted": [
+      "love",
+      3
+    ],
+    "fond": [
+      "love",
+      2
+    ],
+    "crush": [
+      "love",
+      2
+    ],
+    "heart": [
+      "love",
+      1
+    ],
+    "angry": [
+      "anger",
+      3
+    ],
+    "anger": [
+      "anger",
+      3
+    ],
+    "mad": [
+      "anger",
+      3
+    ],
+    "furious": [
+      "anger",
+      3
+    ],
+    "rage": [
+      "anger",
+      3
+    ],
+    "enraged": [
+      "anger",
+      3
+    ],
+    "annoyed": [
+      "anger",
+      2
+    ],
+    "irritating": [
+      "anger",
+      2
+    ],
+    "irritated": [
+      "anger",
+      2
+    ],
+    "irritable": [
+      "anger",
+      2
+    ],
+    "frustrated": [
+      "anger",
+      3
+    ],
+    "frustration": [
+      "anger",
+      2
+    ],
+    "outraged": [
+      "anger",
+      3
+    ],
+    "insulted": [
+      "anger",
+      2
+    ],
+    "hateful": [
+      "anger",
+      2
+    ],
+    "hate": [
+      "anger",
+      2
+    ],
+    "disgust": [
+      "anger",
+      2
+    ],
+    "disgusted": [
+      "anger",
+      2
+    ],
+    "bitter": [
+      "anger",
+      2
+    ],
+    "resentful": [
+      "anger",
+      2
+    ],
+    "cruel": [
+      "anger",
+      1
+    ],
+    "harsh": [
+      "anger",
+      1
+    ],
+    "aggressive": [
+      "anger",
+      2
+    ],
+    "agitated": [
+      "anger",
+      2
+    ],
+    "infuriated": [
+      "anger",
+      3
+    ],
+    "yelling": [
+      "anger",
+      2
+    ],
+    "shout": [
+      "anger",
+      2
+    ],
+    "shouting": [
+      "anger",
+      2
+    ],
+    "scream": [
+      "anger",
+      2
+    ],
+    "hostile": [
+      "anger",
+      2
+    ],
+    "unfair": [
+      "anger",
+      1
+    ],
+    "betray": [
+      "anger",
+      2
+    ],
+    "betrayed": [
+      "anger",
+      2
+    ],
+    "afraid": [
+      "fear",
+      3
+    ],
+    "fear": [
+      "fear",
+      3
+    ],
+    "scared": [
+      "fear",
+      3
+    ],
+    "frightened": [
+      "fear",
+      3
+    ],
+    "fright": [
+      "fear",
+      2
+    ],
+    "terrified": [
+      "fear",
+      3
+    ],
+    "terror": [
+      "fear",
+      3
+    ],
+    "panic": [
+      "fear",
+      3
+    ],
+    "panicked": [
+      "fear",
+      3
+    ],
+    "anxious": [
+      "fear",
+      3
+    ],
+    "anxiety": [
+      "fear",
+      3
+    ],
+    "nervous": [
+      "fear",
+      2
+    ],
+    "worry": [
+      "fear",
+      2
+    ],
+    "worried": [
+      "fear",
+      3
+    ],
+    "worrying": [
+      "fear",
+      2
+    ],
+    "uneasy": [
+      "fear",
+      2
+    ],
+    "insecure": [
+      "fear",
+      2
+    ],
+    "threatened": [
+      "fear",
+      3
+    ],
+    "threat": [
+      "fear",
+      2
+    ],
+    "danger": [
+      "fear",
+      2
+    ],
+    "dangerous": [
+      "fear",
+      2
+    ],
+    "dreadful": [
+      "sadness",
+      2
+    ],
+    "fearful": [
+      "fear",
+      3
+    ],
+    "horror": [
+      "fear",
+      2
+    ],
+    "startled": [
+      "fear",
+      1
+    ],
+    "trembling": [
+      "fear",
+      2
+    ],
+    "shake": [
+      "fear",
+      1
+    ],
+    "shaken": [
+      "fear",
+      1
+    ],
+    "vulnerable": [
+      "fear",
+      2
+    ],
+    "paranoid": [
+      "fear",
+      2
+    ],
+    "dread": [
+      "fear",
+      3
+    ],
+    "stressful": [
+      "fear",
+      2
+    ],
+    "stress": [
+      "fear",
+      1
+    ],
+    "overwhelming": [
+      "fear",
+      1
+    ],
+    "scary": [
+      "fear",
+      3
+    ],
+    "creepy": [
+      "fear",
+      2
+    ],
+    "alarm": [
+      "fear",
+      2
+    ],
+    "alarmed": [
+      "fear",
+      2
+    ],
+    "surprised": [
+      "surprise",
+      3
+    ],
+    "surprise": [
+      "surprise",
+      3
+    ],
+    "amaze": [
+      "surprise",
+      2
+    ],
+    "amazed": [
+      "surprise",
+      2
+    ],
+    "astonish": [
+      "surprise",
+      3
+    ],
+    "astonished": [
+      "surprise",
+      3
+    ],
+    "astounding": [
+      "surprise",
+      2
+    ],
+    "stunned": [
+      "surprise",
+      3
+    ],
+    "stunning": [
+      "surprise",
+      2
+    ],
+    "wow": [
+      "surprise",
+      3
+    ],
+    "unexpected": [
+      "surprise",
+      3
+    ],
+    "sudden": [
+      "surprise",
+      2
+    ],
+    "suddenly": [
+      "surprise",
+      2
+    ],
+    "reveal": [
+      "surprise",
+      1
+    ],
+    "revealed": [
+      "surprise",
+      1
+    ],
+    "discovery": [
+      "surprise",
+      2
+    ],
+    "discover": [
+      "surprise",
+      1
+    ],
+    "wonder": [
+      "surprise",
+      1
+    ],
+    "curious": [
+      "surprise",
+      2
+    ],
+    "incredible": [
+      "surprise",
+      2
+    ],
+    "unbelievable": [
+      "surprise",
+      2
+    ],
+    "speechless": [
+      "surprise",
+      2
+    ],
+    "lucky": [
+      "surprise",
+      1
+    ],
+    "luck": [
+      "surprise",
+      1
+    ],
+    "breakthrough": [
+      "surprise",
+      2
+    ],
+    "awful": [
+      "sadness",
+      2
+    ],
+    "terrible": [
+      "sadness",
+      2
+    ],
+    "horrible": [
+      "sadness",
+      2
+    ],
+    "upsetting": [
+      "sadness",
+      2
+    ],
+    "gutted": [
+      "sadness",
+      3
+    ],
+    "heartache": [
+      "sadness",
+      3
+    ],
+    "downhearted": [
+      "sadness",
+      3
+    ],
+    "devastated": [
+      "sadness",
+      3
+    ],
+    "crushed": [
+      "sadness",
+      2
+    ],
+    "neglected": [
+      "sadness",
+      2
+    ],
+    "ignored": [
+      "sadness",
+      2
+    ],
+    "forgot": [
+      "sadness",
+      2
+    ],
+    "sorrowful": [
+      "sadness",
+      3
+    ],
+    "mournful": [
+      "sadness",
+      3
+    ],
+    "tearful": [
+      "sadness",
+      2
+    ],
+    "weeping": [
+      "sadness",
+      2
+    ],
+    "sadder": [
+      "sadness",
+      3
+    ],
+    "downcast": [
+      "sadness",
+      2
+    ],
+    "bleak": [
+      "sadness",
+      2
+    ],
+    "broken": [
+      "sadness",
+      2
+    ],
+    "homesick": [
+      "sadness",
+      2
+    ],
+    "nostalgic": [
+      "sadness",
+      1
+    ],
+    "ashamed": [
+      "sadness",
+      2
+    ],
+    "guilty": [
+      "sadness",
+      2
+    ],
+    "pity": [
+      "sadness",
+      1
+    ],
+    "disappointing": [
+      "sadness",
+      2
+    ],
+    "sadness": [
+      "sadness",
+      3
+    ],
+    "thrilling": [
+      "joy",
+      2
+    ],
+    "cheery": [
+      "joy",
+      2
+    ],
+    "joyous": [
+      "joy",
+      2
+    ],
+    "succeed": [
+      "joy",
+      2
+    ],
+    "succeeded": [
+      "joy",
+      2
+    ],
+    "achieved": [
+      "joy",
+      2
+    ],
+    "achievement": [
+      "joy",
+      2
+    ],
+    "winner": [
+      "joy",
+      2
+    ],
+    "victory": [
+      "joy",
+      2
+    ],
+    "ecstatic": [
+      "joy",
+      3
+    ],
+    "marvelous": [
+      "joy",
+      2
+    ],
+    "superb": [
+      "joy",
+      2
+    ],
+    "fun": [
+      "joy",
+      1
+    ],
+    "grinning": [
+      "joy",
+      2
+    ],
+    "sunny": [
+      "joy",
+      2
+    ],
+    "enjoying": [
+      "joy",
+      2
+    ],
+    "tender": [
+      "love",
+      2
+    ],
+    "bond": [
+      "love",
+      2
+    ],
+    "partner": [
+      "love",
+      1
+    ],
+    "mate": [
+      "love",
+      1
+    ],
+    "compassionate": [
+      "love",
+      2
+    ],
+    "irritate": [
+      "anger",
+      2
+    ],
+    "irritates": [
+      "anger",
+      2
+    ],
+    "resent": [
+      "anger",
+      2
+    ],
+    "screaming": [
+      "anger",
+      2
+    ],
+    "betrayal": [
+      "anger",
+      2
+    ],
+    "offended": [
+      "anger",
+      2
+    ],
+    "wrath": [
+      "anger",
+      3
+    ],
+    "fed": [
+      "anger",
+      1
+    ],
+    "terrifying": [
+      "fear",
+      3
+    ],
+    "horrified": [
+      "fear",
+      2
+    ],
+    "tense": [
+      "fear",
+      2
+    ],
+    "apprehensive": [
+      "fear",
+      2
+    ],
+    "jittery": [
+      "fear",
+      2
+    ],
+    "scare": [
+      "fear",
+      3
+    ],
+    "breathtaking": [
+      "surprise",
+      3
+    ],
+    "shocking": [
+      "surprise",
+      2
+    ],
+    "shocked": [
+      "surprise",
+      2
+    ],
+    "off": [
+      "surprise",
+      1
+    ],
+    "guard": [
+      "surprise",
+      1
+    ],
+    "fascinating": [
+      "surprise",
+      2
+    ],
+    "unexpectedly": [
+      "surprise",
+      2
+    ]
+  },
+  "bigrams": [
+    {
+      "phrase": "feel lonely",
+      "label": "sadness",
+      "w": 2.5
+    },
+    {
+      "phrase": "so happy",
+      "label": "joy",
+      "w": 2.5
+    },
+    {
+      "phrase": "so proud",
+      "label": "joy",
+      "w": 2.5
+    },
+    {
+      "phrase": "in love",
+      "label": "love",
+      "w": 2.5
+    },
+    {
+      "phrase": "fall apart",
+      "label": "sadness",
+      "w": 2
+    },
+    {
+      "phrase": "heart broken",
+      "label": "sadness",
+      "w": 2.5
+    },
+    {
+      "phrase": "can t believe",
+      "label": "surprise",
+      "w": 1.5
+    },
+    {
+      "phrase": "catch off guard",
+      "label": "surprise",
+      "w": 2
+    },
+    {
+      "phrase": "so afraid",
+      "label": "fear",
+      "w": 2
+    },
+    {
+      "phrase": "so angry",
+      "label": "anger",
+      "w": 2
+    },
+    {
+      "phrase": "quiet evening",
+      "label": "love",
+      "w": 1
+    },
+    {
+      "phrase": "laughed off",
+      "label": "joy",
+      "w": 1.5
+    },
+    {
+      "phrase": "off guard",
+      "label": "surprise",
+      "w": 2.2
+    },
+    {
+      "phrase": "feel happy",
+      "label": "joy",
+      "w": 2
+    },
+    {
+      "phrase": "feel sad",
+      "label": "sadness",
+      "w": 2
+    },
+    {
+      "phrase": "worked hard",
+      "label": "joy",
+      "w": 1.5
+    },
+    {
+      "phrase": "so thrilled",
+      "label": "joy",
+      "w": 2
+    },
+    {
+      "phrase": "feel afraid",
+      "label": "fear",
+      "w": 2
+    },
+    {
+      "phrase": "so awful",
+      "label": "sadness",
+      "w": 1.5
+    },
+    {
+      "phrase": "feel lonely",
+      "label": "sadness",
+      "w": 2.5
+    }
+  ]
+}
